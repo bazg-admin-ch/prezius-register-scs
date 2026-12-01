@@ -1,0 +1,56 @@
+{
+  "module_secret" : {
+    "create" : true,
+    "recovery_window_in_days" : 0
+  },
+  "module_alb_attachment" : {
+    "target_port" : 8080,
+    "target_group_protocol" : "HTTPS",
+    "target_group_protocol_version" : "HTTP1",
+    "health_check_matcher" : 200,
+    "health_check_protocol" : "HTTP",
+    "health_check_path" : "/prezius-register/actuator/health/readiness",
+    "health_check_port" : "52873",
+    "health_check_unhealthy_threshold" : 5,
+    "health_check_interval" : 15,
+    "health_check_healthy_threshold" : 2,
+    "deregistration_delay" : 10
+  },
+  "module_ecs_service" : {
+    "iam_access_to_dbs" : [ "prezius_register_scs_db" ],
+    "container_ports_to_expose" : [ 8080, 52873 ],
+    "task_total_cpu" : 1024,
+    "task_total_memory" : 2048,
+    "desired_count" : 0,
+    "sidecar_container" : {
+      "create_xray_daemon" : false
+    },
+    "main_container_definition" : {
+      "max_image_versions" : 3,
+      "image_version" : "0.0.0",
+      "health_check" : {
+        "command" : [ "CMD-SHELL", "curl -s http://localhost:52873/prezius-register/actuator/health/liveness | grep -q UP || exit 1" ],
+        "interval" : 10,
+        "retries" : 6,
+        "startPeriod" : 90,
+        "timeout" : 6
+      },
+      "environment" : [ {
+        "name" : "SPRING_PROFILES_ACTIVE",
+        "value" : "aws"
+      }, {
+        "name" : "AWS_REGION",
+        "value" : "eu-central-2"
+      }, {
+        "name" : "jeap.config.aws.appconfig.env-id",
+        "value" : "dev"
+      }, {
+        "name" : "AWS_ENV_ID",
+        "value" : "dev"
+      }, {
+        "name" : "JAVA_TOOL_OPTIONS",
+        "value" : "-Duser.timezone=Europe/Zurich -XX:InitialRAMPercentage=60.0 -XX:MaxRAMPercentage=60.0"
+      } ]
+    }
+  }
+}

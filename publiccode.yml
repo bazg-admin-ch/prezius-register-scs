@@ -1,0 +1,42 @@
+publiccodeYmlVersion: 0.4.0
+name: prezius-register-scs
+url: https://github.com/bazg-admin-ch/prezius-register-scs
+softwareVersion: "0.2.0"
+platforms:
+  - web
+categories:
+  - business-process-management
+developmentStatus: development
+softwareType: standalone/web
+description:
+  en:
+    shortDescription: Register of precious-metal marks and licences, with search, images and registration documents.
+    longDescription: >-
+      Prezius Register maintains mark and licence registrations for the Swiss Federal
+      Office for Customs and Border Security's precious-metal control processes. It
+      provides searchable registration records, mark-image browsing, editable mark
+      attributes and registration comments. Authorised users can deactivate registrations
+      and request regeneration of outdated registration PDFs. REST interfaces expose
+      registration information to other Prezius services, while a legacy integration
+      connects existing registration data.
+    features:
+      - Search mark and licence registrations and browse mark images
+      - Maintain mark attributes and registration comments
+      - Deactivate registrations and regenerate outdated registration PDFs
+legal:
+  license: Apache-2.0
+  mainCopyrightOwner: Bundesamt für Zoll und Grenzsicherheit BAZG
+  repoOwner: Bundesamt für Zoll und Grenzsicherheit BAZG
+maintenance:
+  type: internal
+  contacts:
+    - name: ALVA
+      email: alva@bazg.admin.ch
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - de
+    - fr
+    - it
+    - en
+releaseDate: "2026-11-24"

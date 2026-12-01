@@ -1,0 +1,13 @@
+{
+  "businessId": "PMCM-100123",
+  "registrationDetailType": "COLLECTIVE_RESPONSIBILITY_MARK",
+  "validFrom": "2025-10-10",
+  "expiresOn": "2026-10-10",
+  "active": true,
+  "businessPartner": {
+    "id": "0123456789",
+    "name": "myCompany",
+    "postalCode": "3000",
+    "countryIsoCode": "CH"
+  }
+}

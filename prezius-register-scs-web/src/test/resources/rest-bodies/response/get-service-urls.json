@@ -1,0 +1,10 @@
+{
+  "preziusAnalysisServiceBaseUrl": "http://localhost:4269/prezius-analysis/",
+  "preziusBillingServiceBaseUrl": "http://localhost:4203/prezius-billing/",
+  "preziusReportingServiceBaseUrl": "http://localhost:4206/prezius-reporting/",
+  "preziusApplicationBaseUrl": "http://localhost:4297/prezius-application/",
+  "preziusBusinessPartnerMatchingBaseUrl": "http://localhost:4221/prezius-matchmaking/",
+  "preziusOrderServiceBaseUrl": "http://localhost:4200/prezius-order/",
+  "preziusAuditServiceBaseUrl": "http://localhost:4265/prezius-audit/",
+  "preziusInputServiceBaseUrl": "http://localhost:4205/prezius-input/"
+}

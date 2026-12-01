@@ -1,0 +1,55 @@
+<ng-template #infoSection>
+  <qd-section [config]="infoSectionConfig">
+    <qd-text-section-paragraph>
+      {{ 'i18n.mainView.infoSection.paragraph1.text' | translate }}<a [href]="getEmkLink()">{{ 'i18n.mainView.infoSection.paragraph1.linkText' | translate }}</a>
+    </qd-text-section-paragraph>
+    <qd-text-section-paragraph>
+      <b>{{ 'i18n.mainView.infoSection.paragraph2.boldText' | translate }}</b>
+      {{ 'i18n.mainView.infoSection.paragraph2.normalText' | translate }}
+    </qd-text-section-paragraph>
+  </qd-section>
+</ng-template>
+
+<qd-page [config]="pageConfig" data-test-id="e2e-registrations-overview-container">
+  <qd-page-tabs [config]="pageTabsConfig" data-test-id="e2e-registrations-overview-tabs">
+    @if (showBpRegistrationsTab$ | async) {
+      <qd-page-tab [config]="bpRegistrationsTabConfig" data-test-id="e2e-bp-registrations-tab">
+        <ng-container *ngTemplateOutlet="infoSection"></ng-container>
+        <qd-section>
+          <app-bp-registrations-table />
+        </qd-section>
+      </qd-page-tab>
+    }
+    <qd-page-tab [config]="registrationsTabConfig" data-test-id="e2e-registrations-tab">
+      <ng-container *ngTemplateOutlet="infoSection"></ng-container>
+      <qd-section>
+        <app-registrations-table />
+      </qd-section>
+    </qd-page-tab>
+    <qd-page-tab [config]="markImagesSearchTabConfig" data-test-id="e2e-images-search-tab">
+      @if ((totalHits$ | async) > 250 || (totalHits$ | async) === 0) {
+        <qd-page-info-banner [config]="bannerConfig$ | async" data-test-id="e2e-info-banner"></qd-page-info-banner>
+      }
+      <qd-section class="center-images" [config]="imagesSearchSectionConfig">
+        @if (!registrationsStore.loading()) {
+          <qd-filter [filterData]="registrationsStore.imagesSearchFilters()" (postBodyOutput)="filter($event)"></qd-filter>
+        } @else {
+          <qd-spinner data-test-id="e2e-mark-images-search-tab-filter-data-loading-spinner"></qd-spinner>
+        }
+        @if (markRegistrationImages$ | async; as images) {
+          <qd-grid [config]="{ columns: 6 }">
+            @for (img of images; track img.id) {
+              <button qdColumn="1" (click)="onImageClick(img.id)">
+                @if (!img.failed) {
+                  <img [src]="img.imageUrl" (error)="img.failed = true" alt="mark-image" />
+                } @else {
+                  <qd-icon class="no-image-icon" icon="noImage" />
+                }
+              </button>
+            }
+          </qd-grid>
+        }
+      </qd-section>
+    </qd-page-tab>
+  </qd-page-tabs>
+</qd-page>

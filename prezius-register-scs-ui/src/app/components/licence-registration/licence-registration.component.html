@@ -1,0 +1,38 @@
+@if (viewModel$ | async; as vm) {
+  @switch (vm.loadingStatus) {
+    @case (LicenceRegistrationLoadingStatus.SUCCESS) {
+      <qd-page [config]="pageConfig$ | async" data-test-id="e2e-licence-registration-page">
+        @if (vm.featureFlagRenewalsAndDeletionsEnabled) {
+          <qd-section [config]="ownerSectionConfigCertificates" data-test-id="e2e-licence-registration-page-owner-section">
+            <qd-contact-card [contactData]="resolveContactCardData(vm.licenceRegistration)" [hasPlaceholders]="false"></qd-contact-card>
+          </qd-section>
+        } @else {
+          <qd-section [config]="ownerSectionConfig" data-test-id="e2e-licence-registration-page-owner-section">
+            <qd-contact-card [contactData]="resolveContactCardData(vm.licenceRegistration)" [hasPlaceholders]="false"></qd-contact-card>
+          </qd-section>
+        }
+        <qd-section [config]="containedMarksSectionConfig" data-test-id="e2e-licence-registration-page-contained-marks-section">
+          <qd-table
+            [config]="resolveMarksTableConfig(vm.licenceRegistration.markRegistrations)"
+            [data]="resolveMarksTableData(vm.licenceRegistration.markRegistrations) | async"
+            data-test-id="e2e-licence-registration-page-contained-marks-table"
+          >
+          </qd-table>
+        </qd-section>
+        <qd-section [config]="historySectionConfig" data-test-id="e2e-licence-registration-page-history-section">
+          <qd-table [config]="historyTableConfig" [data]="resolveHistoryTableData(vm.licenceRegistration.changeLogs) | async"></qd-table>
+        </qd-section>
+      </qd-page>
+    }
+    @case (LicenceRegistrationLoadingStatus.ERROR) {
+      <div>
+        <button (click)="loadLicenceRegistration()" color="critical" data-test-id="e2e-licence-registration-loading-retry-button" qdButton>
+          {{ 'i18n.error.retry' | translate }}
+        </button>
+      </div>
+    }
+    @default {
+      <qd-spinner></qd-spinner>
+    }
+  }
+}

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>ch.admin.bit.jeap</groupId>
+        <artifactId>jeap-spring-boot-parent</artifactId>
+        <version>41.38.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>ch.admin.bazg.prezius</groupId>
+    <artifactId>prezius-register-scs</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <description>
+        Prezius register service
+    </description>
+
+    <url>https://github.com/bazg-admin-ch/prezius-register-scs</url>
+    <organization>
+        <name>Bundesamt für Zoll und Grenzsicherheit BAZG</name>
+        <url>https://www.bazg.admin.ch</url>
+    </organization>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+        </license>
+    </licenses>
+    <scm>
+        <connection>scm:git:https://github.com/bazg-admin-ch/prezius-register-scs.git</connection>
+        <url>https://github.com/bazg-admin-ch/prezius-register-scs</url>
+    </scm>
+
+    <properties>
+        <java.version>25</java.version>
+        <sonar.coverage.exclusions>
+            **/*PreziusRegisterApplication.java,**/*GlobalExceptionHandler.java,**/*Dto.java,**/*Mock.java,**/register/config/*,**/*Properties.java,**/*Config.java,**/*MockService.java,
+        </sonar.coverage.exclusions>
+        <openapi.generator.version>7.27.0</openapi.generator.version>
+        <public-api.version>2.2.0</public-api.version>
+        <thymeleaf.version>3.1.5.RELEASE</thymeleaf.version>
+        <module.deploy.skip>true</module.deploy.skip>
+        <maven.compiler.release>25</maven.compiler.release>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>ch.admin.bazg.prezius</groupId>
+                <artifactId>prezius-register-scs-public-api</artifactId>
+                <version>${public-api.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <modules>
+        <module>prezius-register-scs-ui</module>
+        <module>prezius-register-scs-web</module>
+        <module>prezius-register-scs-ui-api</module>
+        <module>prezius-register-scs-public-api</module>
+        <module>prezius-register-scs-public-api-client</module>
+    </modules>
+
+    <profiles>
+        <profile>
+            <!-- This profile only affects those modules that define the maven-deploy-plugin with skip configuration -->
+            <id>publish-fixed</id>
+            <properties>
+                <!-- when you want to publish, flip it -->
+                <module.deploy.skip>false</module.deploy.skip>
+            </properties>
+        </profile>
+    </profiles>
+
+</project>

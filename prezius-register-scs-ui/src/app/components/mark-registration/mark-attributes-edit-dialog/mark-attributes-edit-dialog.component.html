@@ -1,0 +1,33 @@
+<qd-dialog>
+  <qd-grid [config]="{ columns: 3 }">
+    <form qdColumn="2" [formGroup]="form" (ngSubmit)="save()">
+      <qd-input formControlName="charactersCombination" [config]="charactersInputConfig"></qd-input>
+      <qd-input formControlName="numbersCombination" [config]="numbersInputConfig"></qd-input>
+      @if (optionsLoading) {
+        <qd-spinner></qd-spinner>
+      } @else if (optionsLoadError) {
+        <p role="alert">{{ 'i18n.error.loading' | translate }}</p>
+        <button qdButton type="button" (click)="loadOptions()">{{ 'i18n.error.retry' | translate }}</button>
+      } @else if (options$ | async; as options) {
+        <qd-filter [filterData]="options.descriptors" (valueChange)="updateSelection('markDescriptorIds', $event)"></qd-filter>
+        <qd-filter [filterData]="options.frames" (valueChange)="updateSelection('markFrameIds', $event)"></qd-filter>
+      }
+      @if (hasSaveError) {
+        <p role="alert">{{ 'i18n.detailview.editAttributes.error' | translate }}</p>
+      }
+      <qd-dialog-action>
+        <button qdButton qdButtonGhost type="button" (click)="close()" [disabled]="isSaving">
+          {{ 'i18n.qd.page.cancel.confirmation.dialog.close' | translate }}
+        </button>
+        <button qdButton type="submit" [disabled]="isSaving">
+          {{ 'i18n.detailview.editAttributes.confirm' | translate }}
+        </button>
+      </qd-dialog-action>
+    </form>
+    @if (data.registration.imageUrl) {
+      <qd-section qdColumn="1" [config]="imageSectionConfig">
+        <img [src]="data.registration.imageUrl" [alt]="'i18n.detailview.sections.image.title' | translate" />
+      </qd-section>
+    }
+  </qd-grid>
+</qd-dialog>

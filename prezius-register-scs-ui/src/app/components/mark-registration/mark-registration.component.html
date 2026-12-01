@@ -1,0 +1,38 @@
+@if (viewModel$ | async; as vm) {
+  <qd-page [config]="pageConfig$ | async" data-test-id="e2e-mark-registration-page">
+    @if (isPrezius3_0Active$ | async) {
+      <qd-section [config]="ownerSectionConfigCertificates" data-test-id="e2e-mark-registration-page-owner-section">
+        <qd-contact-card [contactData]="resolveContactCardData(vm)" [hasPlaceholders]="false"></qd-contact-card>
+      </qd-section>
+    } @else {
+      <qd-section [config]="ownerSectionConfig" data-test-id="e2e-mark-registration-page-owner-section">
+        <qd-contact-card [contactData]="resolveContactCardData(vm)" [hasPlaceholders]="false"></qd-contact-card>
+      </qd-section>
+    }
+
+    @if (vm.data.markType === MarkType.CollectiveResponsibilityMark) {
+      <qd-section [config]="participantSectionConfig" data-test-id="e2e-mark-registration-page-participant-section">
+        <button qdButton qdButtonLink (click)="openParticipantLink()">
+          {{ 'i18n.detailview.participant.link.title' | translate }}
+        </button>
+      </qd-section>
+    }
+    <qd-section [config]="imageSectionConfig" class="mark-image-section" data-test-id="e2e-mark-registration-page-image-section">
+      <img src="{{ vm.data.imageUrl }}" alt="mark-image" />
+    </qd-section>
+    <qd-section [config]="characteristicsSectionConfig" data-test-id="e2e-mark-registration-page-characteristics-section">
+      <qd-grid [config]="{ columns: 4 }">
+        <qd-input qdColumn="1" [config]="charactersCombinationInputConfig" [value]="vm.data.charactersCombination" />
+        <qd-input qdColumn="1" [config]="numbersCombinationInputConfig" [value]="vm.data.numbersCombination" />
+        <qd-input qdColumn="1" [config]="characteristicsInputConfig" [value]="resolveCharacteristicData(vm)" />
+        <qd-input qdColumn="1" [config]="frameInputConfig" [value]="resolveFrameData(vm)" />
+      </qd-grid>
+    </qd-section>
+    <qd-section [config]="licenceSectionConfig" data-test-id="e2e-mark-registration-page-licence-section">
+      <qd-table [config]="resolveLicenceTableConfig(vm)" [data]="resolveLicenceTableData(vm)"></qd-table>
+    </qd-section>
+    <qd-section [config]="historySectionConfig" data-test-id="e2e-mark-registration-page-history-section">
+      <qd-table [config]="historyTableConfig" [data]="resolveHistoryTableData(vm)"></qd-table>
+    </qd-section>
+  </qd-page>
+}

@@ -1,0 +1,5 @@
+@if (!store.loading()) {
+  <qd-table [config]="store.registrationsConfig()" [qdConnectToFilter]="store.registrationsFilters()" data-test-id="e2e-registrations-table"></qd-table>
+} @else {
+  <qd-spinner data-test-id="e2e-registration-tab-filter-data-loading-spinner"></qd-spinner>
+}

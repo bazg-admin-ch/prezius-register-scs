@@ -1,0 +1,879 @@
+openapi: 3.0.1
+info:
+  version: 1.0.0
+  title: Prezius Register Service
+  description: REST API for Prezius Register Service
+  contact:
+    name: jEAP
+    url: https://confluence.example.com/display/BLUE/
+    email: jEAP-Community@bit.admin.ch
+externalDocs:
+  description: Blueprint Microservices in Confluence
+  url: https://confluence.example.com/display/JEAP/Blueprint+Microservices
+servers:
+  - url: http://localhost:8690/prezius-register
+    description: Generated server url
+tags:
+  - name: Registration
+    description: The UI API for retrieving registrations
+  - name: Registration Image
+    description: The UI API for retrieving registration image galleries
+  - name: Registration Comments
+    description: The UI API for creating and retrieving registration comments
+  - name: Mark Attributes
+    description: The UI API for retrieving mark-related attributes
+  - name: Urls
+    description: The UI API for retrieving URLs of related services
+  - name: Feature Flags
+    description: The UI API for retrieving feature flags
+paths:
+  /ui-api/registrations:
+    get:
+      operationId: searchRegistrations
+      summary: The UI API for retrieving registrations
+      parameters:
+        - name: filter
+          in: query
+          description: QdFilter as json string
+          required: false
+          schema:
+            type: string
+        - name: sort
+          in: query
+          description: Sorting criteria
+          required: false
+          schema:
+            type: string
+        - name: pageIndex
+          in: query
+          description: Zero-based page index
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: pageSize
+          in: query
+          description: Size of each page
+          required: false
+          schema:
+            type: integer
+            default: 10
+      tags:
+        - Registration
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRegistrationsPageResponseDto'
+  /ui-api/registrations/{registrationId}:
+    delete:
+      summary: Deactivate (delete) a registration
+      description: >
+        Deactivates the registration identified by the given ID. Only accessible by EMK
+        employees. If the registration is a licence registration, all linked mark
+        registrations are deactivated as well. Deactivation of a mark registration linked to a
+        licence is only permitted if the business partner has more than one active mark of the
+        same type.
+      operationId: deleteRegistration
+      tags:
+        - Registration
+      parameters:
+        - name: registrationId
+          in: path
+          required: true
+          description: UUID of the registration to deactivate
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Registration successfully deactivated
+        "403":
+          description: Caller is not authorized to deactivate registrations
+        "404":
+          description: Registration not found
+        "409":
+          description: >
+            Registration cannot be deactivated because it is the business partner's only
+            active mark of its type
+  /ui-api/registrations/{registrationId}/pdf-documents:
+    post:
+      summary: Recreate the registration PDF document when it is outdated
+      description: >
+        Publishes a document-outdated event if the registration was modified after the last
+        generation or the last generation is older than 29 days. Returns successfully when the
+        PDF is already up to date.
+      operationId: regenerateRegistrationPdfDocument
+      tags:
+        - Registration
+      parameters:
+        - name: registrationId
+          in: path
+          required: true
+          description: UUID of the registration
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: PDF regeneration was requested or was not necessary
+        "403":
+          description: Caller is not authorized to recreate registration documents
+        "404":
+          description: Registration not found
+  /ui-api/registrations/{registrationId}/comments:
+    get:
+      summary: Get all comments for a registration
+      description: >
+        Returns all internal comments for the given registration, ordered by
+        createdAt descending. Only accessible by EMK employees.
+      operationId: getRegistrationComments
+      tags:
+        - Registration Comment
+      parameters:
+        - name: registrationId
+          in: path
+          required: true
+          description: UUID of the registration to retrieve comments for
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRegistrationCommentsResponseDto'
+        "404":
+          description: Registration not found
+    post:
+      summary: Create a comment for a registration
+      description: >
+        Creates a new internal comment on the registration identified by the given ID.
+        Only accessible by EMK employees. The author is derived from the authenticated user.
+      operationId: createRegistrationComment
+      tags:
+        - Registration Comment
+      parameters:
+        - name: registrationId
+          in: path
+          required: true
+          description: UUID of the registration to comment on
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - comment
+              properties:
+                comment:
+                  type: string
+      responses:
+        "201":
+          description: Comment successfully created
+        "404":
+          description: Registration not found
+  /ui-api/mark-registrations/{registrationId}:
+    get:
+      operationId: getMarkRegistration
+      summary: The UI API for retrieving mark registrations
+      parameters:
+        - name: registrationId
+          in: path
+          description: UUID of the registration
+          required: true
+          schema:
+            type: string
+            format: uuid
+      tags:
+        - Registration
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMarkRegistrationResponseDto'
+        '404':
+          description: Registration not found
+  /ui-api/mark-registrations/{registrationId}/attributes:
+    put:
+      operationId: updateMarkRegistrationAttributes
+      summary: Update the attributes of a mark registration
+      tags:
+        - Mark Attributes
+      parameters:
+        - name: registrationId
+          in: path
+          description: UUID of the mark registration
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMarkRegistrationAttributesRequestDto'
+      responses:
+        '204':
+          description: Mark registration attributes successfully updated
+        '400':
+          description: Invalid mark registration attributes
+        '403':
+          description: Caller is not authorized to update mark registration attributes
+        '404':
+          description: Mark registration not found
+  /ui-api/mark-registrations/images:
+    get:
+      operationId: searchMarkRegistrationImages
+      summary: Get mark image gallery (id + imageUrl)
+      description: Returns a lightweight gallery of mark registrations as id+imageUrl, filtered via QdFilter.
+      tags:
+        - Registration Image
+      parameters:
+        - name: filter
+          in: query
+          description: QdFilter as JSON string
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of images to return (default 50, max 250)
+          required: false
+          schema:
+            type: integer
+            default: 50
+            maximum: 250
+        - name: sort
+          in: query
+          description: Sorting criteria
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          headers:
+            Cache-Control:
+              description: Optional caching header for gallery responses
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMarkImageGalleryResponseDto'
+  /ui-api/licence-registrations/{registrationId}:
+    get:
+      operationId: getLicenceRegistration
+      summary: The UI API for retrieving licence registrations
+      parameters:
+        - name: registrationId
+          in: path
+          description: UUID of the registration
+          required: true
+          schema:
+            type: string
+            format: uuid
+      tags:
+        - Registration
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetLicenceRegistrationResponseDto'
+        '404':
+          description: Registration not found
+  /ui-api/mark-frames:
+    get:
+      operationId: getMarkFrames
+      summary: The UI API for retrieving mark frames
+      tags:
+        - Mark Attributes
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TranslatedItemDto'
+  /ui-api/mark-descriptors:
+    get:
+      operationId: getMarkDescriptors
+      summary: The UI API for retrieving mark descriptors
+      tags:
+        - Mark Attributes
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TranslatedItemDto'
+  /ui-api/service-urls:
+    get:
+      operationId: getServiceUrls
+      summary: Get URLs of related services
+      tags:
+        - Urls
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUrlsResponseDto'
+  /ui-api/features:
+    get:
+      operationId: getFeatures
+      summary: Returns the feature states.
+      tags:
+        - Feature Flags
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlagsResponseDto'
+
+components:
+  schemas:
+    GetRegistrationsPageResponseDto:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistrationsListItemDto'
+        pageNumber:
+          type: integer
+          description: Current page number (zero-based)
+          example: 0
+        pageSize:
+          type: integer
+          description: Number of items per page
+          example: 10
+        totalElements:
+          type: integer
+          description: Total number of elements
+          example: 100
+        totalPages:
+          type: integer
+          description: Total number of pages
+          example: 10
+      required:
+        - content
+        - pageNumber
+        - pageSize
+        - totalElements
+        - totalPages
+    RegistrationsListItemDto:
+      type: object
+      required:
+        - id
+        - businessId
+        - businessPartnerName
+        - businessPartnerBusinessType
+        - type
+        - subType
+        - registeredOn
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+        businessPartnerName:
+          type: string
+        businessPartnerBusinessType:
+          type: string
+        type:
+          $ref: '#/components/schemas/RegistrationType'
+        subType:
+          $ref: '#/components/schemas/RegistrationDetailType'
+        registeredOn:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/RegistrationStatus'
+    RegistrationDetailType:
+      type: string
+      enum:
+        - MELTERS_LICENCE
+        - INDIVIDUAL_MELTERS_LICENCE
+        - ASSAYER_LICENCE
+        - PURCHASE_LICENCE
+        - PURCHASE_REGISTRATION
+        - ADDITIONAL_LICENCE_FOR_TRADING_IN_BANKING
+        - RESPONSIBILITY_MARK
+        - MELTERS_MARK
+        - INDIVIDUAL_MELTERS_MARK
+        - ASSAYERS_MARK
+        - COLLECTIVE_RESPONSIBILITY_MARK
+    RegistrationStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - INACTIVE
+    GetRegistrationCommentsResponseDto:
+      type: array
+      items:
+        $ref: '#/components/schemas/RegistrationCommentDto'
+    RegistrationCommentDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        comment:
+          type: string
+        commentBy:
+          type: object
+          properties:
+            fullName:
+              type: string
+            preferredUsername:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+    GetMarkRegistrationResponseDto:
+      type: object
+      properties:
+        actions:
+          type: array
+          description: Ordered actions selected by the backend for the effective user. No client eligibility fallback.
+          items:
+            $ref: '#/components/schemas/RegistrationActionDto'
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RegistrationType'
+        businessPartnerBusinessType:
+          type: string
+        businessPartnerName:
+          type: string
+        businessPartnerStreet:
+          type: string
+        businessPartnerCountry:
+          type: string
+        businessPartnerId:
+          type: string
+        businessPartnerZipCode:
+          type: string
+        businessPartnerCity:
+          type: string
+        imageUrl:
+          type: string
+        status:
+          $ref: '#/components/schemas/RegistrationStatus'
+        markType:
+          $ref: '#/components/schemas/MarkType'
+        businessId:
+          type: string
+        charactersCombination:
+          type: string
+        numbersCombination:
+          type: string
+        markFrames:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarkFrameDto'
+        markDescriptors:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarkDescriptorDto'
+        registeredOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        licenceRegistration:
+          $ref: '#/components/schemas/ContainedLicenceRegistrationDto'
+        changeLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistrationChangeLogDto'
+        pdfDeepLink:
+          $ref: '#/components/schemas/PdfDeepLinkDto'
+        registrationBusinessPartnerDocumentsDeeplink:
+          type: string
+          description: Deeplink URL to the Chartera Output dossier group view for this registration
+        shabPublicationDeeplink:
+          type: string
+          description: Deeplink URL to the official eSHAB / ePublication announcement
+          example: "https://preview.epublication.ch/announcements/c4b69324-747f-47df-bb50-32e6a3942007"
+        publicationNumber:
+          type: string
+          description: Official publication identifier in eSHAB
+          example: "405-FEDE0001-000001"
+        deletable:
+          type: boolean
+        deleteBlockReason:
+          $ref: '#/components/schemas/BlockReasonDto'
+        deleteAlternativeRegistrationId:
+          type: string
+          format: uuid
+        renewable:
+          type: boolean
+        renewBlockReason:
+          $ref: '#/components/schemas/BlockReasonDto'
+        renewAlternativeRegistrationId:
+          type: string
+          format: uuid
+    ContainedLicenceRegistrationDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+        businessPartnerName:
+          type: string
+        registrationDate:
+          type: string
+          format: date
+        licenceType:
+          $ref: '#/components/schemas/LicenceType'
+    GetLicenceRegistrationResponseDto:
+      type: object
+      properties:
+        actions:
+          type: array
+          description: Ordered actions selected by the backend for the effective user. No client eligibility fallback.
+          items:
+            $ref: '#/components/schemas/RegistrationActionDto'
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RegistrationType'
+        businessPartnerBusinessType:
+          type: string
+        businessPartnerName:
+          type: string
+        businessPartnerCountry:
+          type: string
+        businessPartnerId:
+          type: string
+        businessPartnerStreet:
+          type: string
+        businessPartnerZipCode:
+          type: string
+        businessPartnerCity:
+          type: string
+        status:
+          $ref: '#/components/schemas/RegistrationStatus'
+        licenceType:
+          $ref: '#/components/schemas/LicenceType'
+        businessId:
+          type: string
+        registeredOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        markRegistrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContainedMarkRegistrationDto'
+        changeLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistrationChangeLogDto'
+        pdfDeepLink:
+          $ref: '#/components/schemas/PdfDeepLinkDto'
+        registrationBusinessPartnerDocumentsDeeplink:
+          type: string
+          description: Deeplink URL to the Chartera Output dossier group view for this registration
+        shabPublicationDeeplink:
+          type: string
+          description: Deeplink URL to the official eSHAB / ePublication announcement
+          example: "https://preview.epublication.ch/announcements/c4b69324-747f-47df-bb50-32e6a3942007"
+        publicationNumber:
+          type: string
+          description: Official publication identifier in eSHAB
+          example: "405-FEDE0001-000001"
+        deletable:
+          type: boolean
+        deleteBlockReason:
+          $ref: '#/components/schemas/BlockReasonDto'
+        deleteAlternativeRegistrationId:
+          type: string
+          format: uuid
+        renewable:
+          type: boolean
+        renewBlockReason:
+          $ref: '#/components/schemas/BlockReasonDto'
+        renewAlternativeRegistrationId:
+          type: string
+          format: uuid
+    RegistrationActionDto:
+      type: object
+      required: [kind, labelKey, targetRegistrationId]
+      properties:
+        kind:
+          $ref: '#/components/schemas/RegistrationActionKindDto'
+        labelKey:
+          type: string
+        targetRegistrationId:
+          type: string
+          format: uuid
+        dialog:
+          $ref: '#/components/schemas/RegistrationActionDialogDto'
+        expiryWarningDays:
+          type: integer
+          description: Show the existing renewal warning when supplied by the backend.
+    RegistrationActionKindDto:
+      type: string
+      enum:
+        - EXPORT_PDF
+        - RETRIEVE_DOCUMENTS
+        - MANAGE_DOCUMENTS
+        - EDIT_MARK_ATTRIBUTES
+        - REQUEST_RENEWAL
+        - REQUEST_DELETION
+        - DEACTIVATE
+        - SWITCH_TO_LICENCE
+    RegistrationActionDialogDto:
+      type: object
+      required: [titleKey, textKey, confirmLabelKey]
+      properties:
+        titleKey:
+          type: string
+        textKey:
+          type: string
+        secondTextKey:
+          type: string
+        confirmLabelKey:
+          type: string
+    LicenceType:
+      type: string
+      enum:
+        - MELTERS_LICENCE
+        - INDIVIDUAL_MELTERS_LICENCE
+        - ASSAYER_LICENCE
+        - PURCHASE_LICENCE
+        - PURCHASE_REGISTRATION
+        - ADDITIONAL_LICENCE_FOR_TRADING_IN_BANKING
+    RegistrationType:
+      type: string
+      enum:
+        - MARK
+        - LICENCE
+        - AGREEMENT
+    BlockReasonDto:
+      type: string
+      enum:
+        - REGISTRATION_INACTIVE
+        - MIN_MARKS_GUARD
+        - TYPE_NOT_ALLOWED
+        - RENEWAL_VIA_LICENCE
+    MarkType:
+      type: string
+      enum:
+        - RESPONSIBILITY_MARK
+        - MELTERS_MARK
+        - INDIVIDUAL_MELTERS_MARK
+        - ASSAYERS_MARK
+        - COLLECTIVE_RESPONSIBILITY_MARK
+    MarkFrameDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        translatedDescription:
+          $ref: '#/components/schemas/TranslatedDescriptionDto'
+    MarkDescriptorDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        translatedDescription:
+          $ref: '#/components/schemas/TranslatedDescriptionDto'
+    UpdateMarkRegistrationAttributesRequestDto:
+      type: object
+      description: Optional mark attributes. Omitted or empty values clear the corresponding attribute.
+      properties:
+        charactersCombination:
+          type: string
+          maxLength: 255
+          description: Combination of letters used by the mark.
+          example: ABC
+        numbersCombination:
+          type: string
+          maxLength: 255
+          description: Combination of numbers used by the mark.
+          example: 123
+        markFrameIds:
+          type: array
+          description: IDs of the mark frames to associate with the registration.
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        markDescriptorIds:
+          type: array
+          description: IDs of the mark descriptors to associate with the registration.
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    ContainedMarkRegistrationDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+        businessPartnerName:
+          type: string
+        markType:
+          $ref: '#/components/schemas/MarkType'
+        registeredOn:
+          type: string
+          format: date
+        imageUrl:
+          type: string
+          format: uri
+    TranslatedItemDto:
+      type: object
+      required:
+        - id
+        - de
+        - en
+        - fr
+        - it
+      properties:
+        id:
+          type: string
+          format: uuid
+        de:
+          type: string
+        en:
+          type: string
+        fr:
+          type: string
+        it:
+          type: string
+    ServiceUrlsResponseDto:
+      type: object
+      required:
+        - preziusBusinessPartnerMatchingBaseUrl
+        - preziusApplicationBaseUrl
+        - preziusAnalysisServiceBaseUrl
+        - preziusBillingServiceBaseUrl
+        - preziusReportingServiceBaseUrl
+        - preziusOrderServiceBaseUrl
+        - preziusAuditServiceBaseUrl
+        - preziusInputServiceBaseUrl
+      properties:
+        preziusBusinessPartnerMatchingBaseUrl:
+          type: string
+        preziusApplicationBaseUrl:
+          type: string
+        preziusAnalysisServiceBaseUrl:
+          type: string
+        preziusBillingServiceBaseUrl:
+          type: string
+        preziusReportingServiceBaseUrl:
+          type: string
+        preziusOrderServiceBaseUrl:
+          type: string
+        preziusAuditServiceBaseUrl:
+          type: string
+        preziusInputServiceBaseUrl:
+          type: string
+    FeatureFlagsResponseDto:
+      type: object
+      additionalProperties:
+        type: boolean
+    TranslatedDescriptionDto:
+      type: object
+      properties:
+        descriptionDe:
+          type: string
+        descriptionFr:
+          type: string
+        descriptionIt:
+          type: string
+        descriptionEn:
+          type: string
+    RegistrationChangeLogDto:
+      type: object
+      properties:
+        changeType:
+          $ref: '#/components/schemas/RegistrationChangeType'
+        oldBusinessPartnerName:
+          type: string
+        changedOn:
+          type: string
+          format: date
+    RegistrationChangeType:
+      type: string
+      enum:
+        - REGISTRATION
+        - RENEWAL
+        - DELETION
+        - BUSINESS_PARTNER_CHANGE
+        - TRANSFER_OF_MARK
+    PdfDeepLinkDto:
+      type: object
+      properties:
+        deepLinkDe:
+          type: string
+        deepLinkFr:
+          type: string
+        deepLinkIt:
+          type: string
+        deepLinkEn:
+          type: string
+    GetMarkImageGalleryResponseDto:
+      type: object
+      required: [totalHits, items]
+      properties:
+        totalHits:
+          type: integer
+          description: Total number of matches for the filter (independent of limit).
+          example: 437
+        items:
+          type: array
+          description: Up to `limit` images.
+          items:
+            $ref: '#/components/schemas/MarkImageDto'
+
+    MarkImageDto:
+      type: object
+      required: [id, imageUrl]
+      properties:
+        id:
+          type: string
+          format: uuid
+        imageUrl:
+          type: string
+          format: uri

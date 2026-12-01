@@ -1,0 +1,15 @@
+jeap:
+  postgresql:
+    aws:
+      enabled: true
+  datasource:
+    aws:
+      database-name: prezius_register_scs_db
+    username: "${jeap.datasource.aws.database-name}_rwa"
+    url: "jdbc:postgresql://${jeap.datasource.aws.hostname}:5432/${jeap.datasource.aws.database-name}?ssl=true,sslMode=verify-full,sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
+    replica:
+      aws:
+        database-name: {jeap.datasource.aws.database-name} # Change after JEAP-4837
+      enabled: false # Optimization: activate if needed
+      username: "${jeap.datasource.aws.database-name}_ro"
+      url: "jdbc:postgresql://${jeap.datasource.replica.aws.hostname}:5432/${jeap.datasource.aws.database-name}?ssl=true,sslMode=verify-full,sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"

@@ -1,0 +1,8 @@
+/* You can add global styles to this file, and also import other style files */
+@use 'index';
+
+qd-filter-category[data-test-id*='registrationNumber'] qd-input,
+[data-test-id*='registrationNumber'] qd-input {
+  width: 12.5rem !important;
+  max-width: 12.5rem !important;
+}

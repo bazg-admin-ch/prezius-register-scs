@@ -1,0 +1,452 @@
+openapi: 3.0.1
+info:
+  version: 2.2.0
+  title: Prezius Register Service
+  description: Public API for Prezius Register Service
+  contact:
+    name: jEAP
+    url: https://confluence.example.com/display/BLUE/
+    email: jEAP-Community@bit.admin.ch
+externalDocs:
+  description: Blueprint Microservices in Confluence
+  url: https://confluence.example.com/display/JEAP/Blueprint+Microservices
+servers:
+  - url: http://localhost:8690/prezius-register
+    description: Generated server url
+tags:
+  - name: GetRegistration Public API
+    description: The Public API for retrieving one registration by id
+  - name: Search unmatched legacy owners public API
+  - name: MarkImages
+paths:
+  /public-api/mark-frames:
+    get:
+      operationId: getMarkFrames
+      summary: The Public API for retrieving mark frames
+      tags:
+        - Mark Frames
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TranslatedItemDto'
+  /public-api/mark-descriptors:
+    get:
+      operationId: getMarkDescriptors
+      summary: The Public API for retrieving mark descriptors
+      tags:
+        - Mark Descriptors
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TranslatedItemDto'
+  /public-api/mark-images/{markType}/{sequenceNumber}:
+    get:
+      tags:
+        - MarkImages
+      summary: Get one mark image
+      operationId: getMarkImage
+      parameters:
+        - name: markType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - RESPONSIBILITY_MARK
+              - MELTERS_MARK
+              - INDIVIDUAL_MELTERS_MARK
+              - ASSAYERS_MARK
+              - COLLECTIVE_RESPONSIBILITY_MARK
+        - name: sequenceNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Mark image file
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Not Found, no image found.
+          content:
+            text/plain:
+              schema:
+                type: string
+  /public-api/registrations/{registrationId}:
+    get:
+      tags:
+        - GetRegistration Public API
+      summary: Get one registration by id
+      operationId: getRegistrationById
+      parameters:
+        - name: registrationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRegistrationPublicResponseDto'
+  /public-api/active-registrations/business-partner-ids:
+    get:
+      tags:
+        - Active registrations public API
+      summary: Returns business partner IDs with an active registration of one of the requested types
+      operationId: findEligibleBusinessPartnerIds
+      parameters:
+        - name: registrationDetailTypes
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/RegistrationDetailType'
+      responses:
+        '200':
+          description: Distinct business partner IDs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  pattern: '^\d{10}$'
+        '400':
+          description: Invalid or missing registration detail types
+  /public-api/legacy-owners/unmatched:
+    get:
+      tags:
+        - Search unmatched legacy owners public API
+      summary: Returns a paginated list of legacy owners who have not yet been matched, optionally filtered by name and street address.
+      operationId: searchUnmatchedLegacyOwners
+      parameters:
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: addressStreet
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: number
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageIndex
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 0
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 10
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetUnmatchedLegacyOwnersResponseDto'
+  /autorisaziun-api/registrations/{id}:
+    get:
+      tags:
+        - Get registration for Autorisaziun public API
+      summary: Lade Bewilligungsdaten anhand der registrationId
+      operationId: getRegistrationByIdForAutorisaziun
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Die `registrationId` aus dem Event
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Erfolgreiche Antwort mit minimalem Autorisaziun-Datensatz
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRegistrationForAutorisaziunPublicResponseDto'
+        '404':
+          description: Kein Eintrag gefunden
+        '400':
+          description: Ungültige Eingabe
+
+components:
+  schemas:
+    TranslatedItemDto:
+      type: object
+      required:
+        - id
+        - de
+        - en
+        - fr
+        - it
+      properties:
+        id:
+          type: string
+          format: uuid
+        de:
+          type: string
+        en:
+          type: string
+        fr:
+          type: string
+        it:
+          type: string
+    GetRegistrationPublicResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        detailType:
+          $ref: '#/components/schemas/RegistrationDetailType'
+        businessId:
+          type: string
+        documentIdEn:
+          type: string
+          format: uuid
+        documentIdDe:
+          type: string
+          format: uuid
+        documentIdFr:
+          type: string
+          format: uuid
+        documentIdIt:
+          type: string
+          format: uuid
+        businessPartnerId:
+          type: string
+          example: 1000143862
+        businessPartnerName:
+          type: string
+          example: Rolex
+        businessPartnerStreet:
+          type: string
+          example: Musterstrasse 1
+        businessPartnerZipCode:
+          type: string
+          example: 3000
+        businessPartnerCity:
+          type: string
+          example: Bern
+        registeredOn:
+          type: string
+          format: date
+        appliedOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - INACTIVE
+        registrationImageUrl:
+          type: string
+        registrationUrl:
+          type: string
+        markImageSourceRegistrationId:
+          type: string
+          format: uuid
+        lastRenewalOn:
+          type: string
+          format: date
+        deletedOn:
+          type: string
+          format: date
+        modifiedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - detailType
+        - businessId
+        - documentIdDe
+        - documentIdFr
+        - documentIdIt
+        - documentIdEn
+        - businessPartnerName
+        - businessPartnerStreet
+        - businessPartnerZipCode
+        - businessPartnerCity
+        - registeredOn
+        - appliedOn
+        - expiresOn
+        - status
+    RegistrationDetailType:
+      type: string
+      enum:
+        - MELTERS_LICENCE
+        - INDIVIDUAL_MELTERS_LICENCE
+        - ASSAYER_LICENCE
+        - PURCHASE_LICENCE
+        - PURCHASE_REGISTRATION
+        - ADDITIONAL_LICENCE_FOR_TRADING_IN_BANKING
+        - RESPONSIBILITY_MARK
+        - MELTERS_MARK
+        - INDIVIDUAL_MELTERS_MARK
+        - ASSAYERS_MARK
+        - COLLECTIVE_RESPONSIBILITY_MARK
+    GetUnmatchedLegacyOwnersResponseDto:
+      type: object
+      properties:
+        totalCount:
+          type: integer
+          format: int32
+        pageIndex:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegacyOwnerDto'
+    LegacyOwnerDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        addressStreet1:
+          type: string
+        addressStreet2:
+          type: string
+        addressStreet3:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        zipcode:
+          type: string
+        phoneNumber1:
+          type: string
+        phoneNumber2:
+          type: string
+        phoneNumberInternational:
+          type: string
+        email:
+          type: string
+        registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistrationDto'
+    RegistrationDto:
+      type: object
+      properties:
+        id:
+          type: string
+        shabSequenceNumber:
+          type: string
+        businessId:
+          type: string
+        type:
+          type: string
+        subType:
+          type: string
+        registeredOn:
+          type: string
+        status:
+          type: string
+    GetRegistrationForAutorisaziunPublicResponseDto:
+      type: object
+      properties:
+        businessId:
+          type: string
+          description: Business ID
+          pattern: '^[a-zA-Z0-9.-/]{1,35}$'
+          example: PMIL-000023
+        registrationDetailType:
+          $ref: '#/components/schemas/RegistrationDetailType'
+        validFrom:
+          type: string
+          format: date
+          description: Ab wann ist die Bewilligung gültig (immer ab 00:00h)
+        expiresOn:
+          type: string
+          format: date
+          description: Bis wann ist die Bewilligung gültig (immer bis 23:59:59)
+        active:
+          type: boolean
+          description: Is the registration active? It can be inactive because it is either expired or deleted
+        businessPartner:
+          type: object
+          properties:
+            id:
+              type: string
+              description: ID des BusinessPartners
+              pattern: '^\d{10}$'
+              example: 0533561431
+            name:
+              type: string
+              description: Name des BusinessPartners
+              example: Rolex
+            postalCode:
+              type: string
+              pattern: '^[0-9]{4,10}$'
+              description: PLZ des BusinessPartners
+              example: 1205
+            countryIsoCode:
+              type: string
+              pattern: '^[A-Z]{2}$'
+              description: ISO-3166 Alpha 2 Code des Landes des BusinessPartners
+              example: CH
+          required:
+            - name
+      required:
+        - businessId
+        - registrationDetailType
+        - validFrom
+        - expiresOn
+        - active
+        - businessPartner

@@ -1,0 +1,7 @@
+@if (shellConfig$ | async; as shellConfig) {
+  <qd-shell [config]="shellConfig" qdSnackbarListener>
+    @if (registrationId()) {
+      <qd-comments [config]="commentsConfig" [comments]="comments"></qd-comments>
+    }
+  </qd-shell>
+}

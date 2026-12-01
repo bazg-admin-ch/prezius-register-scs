@@ -1,0 +1,14 @@
+<qd-dialog>
+  <qd-grid [config]="{ columns: 3 }">
+    <qd-input qdColumn="1" [config]="ownerInputConfig" [value]="this.data.businessPartnerName"></qd-input>
+    <qd-input qdColumn="1" [config]="typeInputConfig" [value]="this.data.licenceType | translatedLicence | translate"></qd-input>
+    <qd-input qdColumn="1" [config]="registrationDateInputConfig" [value]="this.data.registrationDate | date: 'dd.MM.yyyy'"></qd-input>
+    <button qdColumn="1" qdButtonGhost qdButton (click)="openLicence()">
+      <qd-icon [icon]="'linkWeb'"></qd-icon>
+      {{ 'i18n.detailview.dialog.licenceWithoutId' | translate }} {{ this.data.businessId }}
+    </button>
+  </qd-grid>
+  <qd-dialog-action>
+    <button qdButton (click)="close()">{{ 'i18n.qd.page.cancel.confirmation.dialog.close' | translate }}</button>
+  </qd-dialog-action>
+</qd-dialog>

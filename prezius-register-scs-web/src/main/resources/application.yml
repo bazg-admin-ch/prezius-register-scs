@@ -1,0 +1,104 @@
+spring:
+  application:
+    name: prezius-register-scs
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        order_by.default_null_ordering: last
+        default_schema: data
+    open-in-view: false
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      schema: ${spring.jpa.properties.hibernate.default_schema}
+      maximum-pool-size: 10
+      pool-name: hikari-cp-${spring.application.name}
+  legacy-oracle-datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    driver-class-name: oracle.jdbc.OracleDriver
+    hibernate:
+      ddl-auto: validate
+    hikari:
+      schema: EMK
+      maximum-pool-size: 10
+      pool-name: hikari-cp-${spring.application.name}-legacy-oracle
+      data-source-properties:
+        oracle.net.encryption_client: REQUIRED
+        oracle.net.encryption_types_client: (AES256,AES192)
+        oracle.net.crypto_checksum_client: REQUIRED
+        oracle.net.crypto_checksum_types_client: SHA1
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/common, classpath:db/migration/with_postgresql
+
+server:
+  servlet:
+    context-path: /prezius-register
+  compression:
+    enabled: true
+  tomcat:
+    redirect-context-root: false
+jeap:
+  messaging:
+    kafka:
+      systemName: PREZIUS
+      serviceName: ${spring.application.name}
+      errorTopicName: prezius-messageprocessing-failed
+  security:
+    oauth2:
+      resourceserver:
+        system-name: "prezius"
+  swagger:
+    status: OPEN
+  web:
+    headers:
+      content-security-policy: "default-src 'self' localhost:* *.admin.ch data:; script-src 'self' 'unsafe-inline' *.admin.ch https://unpkg.com/@oblique/service-navigation-web-component@latest/service-navigation-web-component.js; style-src 'self' 'unsafe-inline'; frame-src 'self' *.admin.ch; img-src 'self' *.admin.ch https://www.shab.ch;"
+
+frontend:
+  auth:
+    clientId: prezius-register-ui
+    authority: ${jeap.security.oauth2.resourceserver.authorization-server.issuer}
+    tokenAwarePatterns:
+      - '${server.servlet.context-path}/ui-api/.*'
+    system-name: prezius
+prezius:
+  application-id: 81
+  business-partner-role: ZKH16
+  batch-processing:
+    batch-size: 100
+  images:
+    shab-image-url: https://www.shab.ch/static/marken/%s.png
+  register:
+    epublication:
+      deeplink-template: "https://preview.epublication.ch/announcements/{publicationId}"
+  registration:
+    expiration-years:
+      RESPONSIBILITY_MARK: 20
+      COLLECTIVE_RESPONSIBILITY_MARK: 20
+      INDIVIDUAL_MELTERS_LICENCE: 20
+      INDIVIDUAL_MELTERS_MARK: 20
+      MELTERS_LICENCE: 4
+      PURCHASE_LICENCE: 4
+adapter:
+  datahub:
+      client-id: datahub-client
+  notification:
+    application-id: ${prezius.application-id}
+    business-partner-role: ${prezius.business-partner-role}
+    register-application-url: ${frontend.auth.applicationUrl}
+  prezius:
+    client-id: "prezius-register-service"
+    expiration:
+      expiration-warning-days: 90
+  scheduled-jobs:
+    synchronize-legacy-data-cron-expression: "0 0 * * * *"
+    notify-upcoming-expiration-cron-expression: "0 0 9 * * MON-FRI"
+    process-expired-registrations-cron-expression: "0 0 9 * * MON-FRI"
+    process-due-registration-surveillances-cron-expression: "0 30 9 * * MON-FRI"
+    process-business-partner-uid-expiration-cron-expression: "0 45 8 * * MON-FRI"
+
+application-urls:
+  root-url: ${frontend.auth.applicationUrl}

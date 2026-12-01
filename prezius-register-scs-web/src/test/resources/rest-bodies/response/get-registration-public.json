@@ -1,0 +1,13 @@
+{
+  "id":"1d469f8f-8063-4603-b46d-7a90dc5f673c",
+  "businessId":"PMRM-012345",
+  "businessPartnerName":"Test Company",
+  "businessPartnerStreet":"Test Street 5c",
+  "businessPartnerZipCode":"3014",
+  "businessPartnerCity":"Bern",
+  "registeredOn":"2023-05-15",
+  "status":"ACTIVE",
+  "registrationImageUrl":"https://example.com/image.png",
+  "registrationUrl":"https://metallo-prezioso.ch/views/mark-registrations/59c50b5a-abec-4282-a1d4-37b4b55a4020",
+  "markImageSourceRegistrationId": "75cfd4a5-d628-4c0c-98af-c25aaf6cacd1"
+}

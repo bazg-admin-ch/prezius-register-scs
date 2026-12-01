@@ -1,0 +1,26 @@
+<qd-dialog>
+  <qd-section [config]="characteristicSectionConfig" data-test-id="e2e-mark-registration-dialog-characteristics-section">
+    <qd-grid [config]="{ columns: 3 }">
+      <qd-input qdColumn="1" data-test-id="e2e-mark-registration-dialog-input-owner" [config]="ownerInputConfig" [value]="this.data.businessPartnerName"></qd-input>
+      <qd-input qdColumn="1" data-test-id="e2e-mark-registration-dialog-input-mark-type" [config]="typeInputConfig" [value]="this.data.markType | marktype | translate"></qd-input>
+      <qd-input
+        qdColumn="1"
+        data-test-id="e2e-mark-registration-dialog-input-registration-date"
+        [config]="registrationDateInputConfig"
+        [value]="this.data.registeredOn | date: 'dd.MM.yyyy'"
+      ></qd-input>
+    </qd-grid>
+    <button qdButtonGhost qdButton (click)="goToMarkDetails()" data-test-id="e2e-mark-registration-dialog-go-to-mark-details-button">
+      <qd-icon [icon]="'linkWeb'"></qd-icon>
+      {{ 'i18n.detailview.dialog.markDetails' | translate: { id: data.businessId } }}
+    </button>
+  </qd-section>
+  <qd-section [config]="imageSectionConfig" data-test-id="e2e-mark-registration-dialog-image-section">
+    <img src="{{ data.imageUrl }}" alt="mark-image" />
+  </qd-section>
+  <qd-dialog-action>
+    <button qdButton (click)="close()" data-test-id="e2e-mark-registration-dialog-close-button">
+      {{ 'i18n.qd.page.cancel.confirmation.dialog.close' | translate }}
+    </button>
+  </qd-dialog-action>
+</qd-dialog>

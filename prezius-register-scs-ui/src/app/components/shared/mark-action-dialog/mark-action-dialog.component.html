@@ -1,0 +1,8 @@
+<qd-dialog>
+  <p>{{ data.infoTextI18n | translate }}</p>
+  <p>{{ data.infoTextI18n2 | translate }}</p>
+  <qd-dialog-action>
+    <button qdButton qdButtonGhost (click)="cancel()">{{ 'i18n.detailview.deactivation.cancel' | translate }}</button>
+    <button qdButton (click)="confirm()">{{ data.confirmLabelI18n | translate }}</button>
+  </qd-dialog-action>
+</qd-dialog>
