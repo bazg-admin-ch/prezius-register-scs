@@ -24,7 +24,8 @@ class GetMarkRegistrationHandlerIT extends ITBase {
 
     @Test
     void whenMarkRegistrationExists_thenReturnIt() {
-        final var businessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate());
+        final var businessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b
+                .companyName(null).legalForm(null).personFirstName("Jean Pierre").personLastName("Du Pont")));
         final var existingLegacyOwner = storageHelper.store(LegacyOwnerGenerator.generate(b -> b
                 .name("Rolex")
                 .addressStreet1("street")
@@ -58,7 +59,7 @@ class GetMarkRegistrationHandlerIT extends ITBase {
         assertThat(result.changeLogs()).isNotEmpty();
         assertThat(result.changeLogs().getFirst().getId()).usingRecursiveComparison().isEqualTo(changeLog.getId());
         assertThat(result.licenceRegistrationPair().getFirst().getId()).isEqualTo(licenceRegistration.getId());
-        assertThat(result.licenceRegistrationPair().getSecond()).isEqualTo(businessPartner.getName());
+        assertThat(result.licenceRegistrationPair().getSecond()).isEqualTo("Jean Pierre Du Pont");
     }
 
     @Test

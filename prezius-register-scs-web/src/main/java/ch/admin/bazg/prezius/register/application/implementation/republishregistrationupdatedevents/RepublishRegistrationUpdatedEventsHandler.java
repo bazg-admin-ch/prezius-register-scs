@@ -3,6 +3,7 @@ package ch.admin.bazg.prezius.register.application.implementation.republishregis
 import ch.admin.bazg.prezius.register.application.ports.in.usecase.RepublishRegistrationUpdatedEventsUseCase;
 import ch.admin.bazg.prezius.register.application.ports.out.SendRegistrationUpdatedEventPort;
 import ch.admin.bazg.prezius.register.application.ports.out.persistence.GetRegistrationPort;
+import ch.admin.bazg.prezius.register.config.FeatureFlags;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,8 +25,10 @@ class RepublishRegistrationUpdatedEventsHandler implements RepublishRegistration
     public void process(final List<UUID> registrationIdFilter) {
         (registrationIdFilter != null ? getRegistrationPort.getAllById(registrationIdFilter) : getRegistrationPort.getAll())
                 .forEach(registration -> {
-                    log.info("regenerating pdf document ids for registration {}", registration.getId());
-                    registration.regeneratePdfDocumentId();
+                    if (!FeatureFlags.DFEA_3318_BEGLEITDOKUMENTE.isActive()) {
+                        log.info("regenerating pdf document ids for registration {}", registration.getId());
+                        registration.regeneratePdfDocumentId();
+                    }
                     sendRegistrationUpdatedEventPort.sendRegistrationUpdatedEvent(registration);
                 });
     }

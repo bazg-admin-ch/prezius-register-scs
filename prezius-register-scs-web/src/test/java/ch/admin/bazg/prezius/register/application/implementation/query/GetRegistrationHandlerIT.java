@@ -86,7 +86,6 @@ class GetRegistrationHandlerIT extends ITBase {
     void whenMarkRegistrationExistsWithOnboardedBusinessPartner_thenReturnAndGenerateImageUrl() {
         final var existingLegacyOwner = storageHelper.store(LegacyOwnerGenerator.generate(b -> b.name("LegacyOwner")));
         final var existingBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b
-                        .name("Rolex")
                         .addressStreet("street")
                         .addressNumber("3")
                         .addressZipCode("3014")
@@ -104,7 +103,7 @@ class GetRegistrationHandlerIT extends ITBase {
 
         assertThat(result.registration().getId()).isEqualTo(registrationId);
         assertThat(result.registration().getRegisteredOn()).isEqualTo(existingMarkRegistration.getRegisteredOn());
-        assertThat(result.businessPartner().getName()).isEqualTo(existingBusinessPartner.getName());
+        assertThat(result.businessPartner().getName()).isEqualTo("Rolex");
         assertThat(result.businessPartner().getAddressStreetAndNumber()).isEqualTo("street 3");
         assertThat(result.businessPartner().getAddressZipCode()).isEqualTo(existingBusinessPartner.getAddressZipCode());
         assertThat(result.businessPartner().getAddressCity()).isEqualTo(existingBusinessPartner.getAddressCity());
@@ -117,7 +116,10 @@ class GetRegistrationHandlerIT extends ITBase {
     void whenLicenceRegistrationExistsWithOnboardedBusinessPartner_thenReturnAndWithImageUrlNull() {
         final var existingLegacyOwner = storageHelper.store(LegacyOwnerGenerator.generate());
         final var existingBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b
-                .name("Rolex")
+                .companyName(null)
+                .legalForm(null)
+                .personFirstName("Jean")
+                .personLastName("Dupont")
                 .addressStreet("street")
                 .addressNumber("4")
                 .addressZipCode("4001")
@@ -135,7 +137,7 @@ class GetRegistrationHandlerIT extends ITBase {
 
         assertThat(result.registration().getId()).isEqualTo(registrationId);
         assertThat(result.registration().getRegisteredOn()).isEqualTo(existingLicenceRegistration.getRegisteredOn());
-        assertThat(result.businessPartner().getName()).isEqualTo(existingBusinessPartner.getName());
+        assertThat(result.businessPartner().getName()).isEqualTo("Jean Dupont");
         assertThat(result.businessPartner().getAddressStreetAndNumber()).isEqualTo("street 4");
         assertThat(result.businessPartner().getAddressZipCode()).isEqualTo(existingBusinessPartner.getAddressZipCode());
         assertThat(result.businessPartner().getAddressCity()).isEqualTo(existingBusinessPartner.getAddressCity());

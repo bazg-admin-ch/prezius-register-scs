@@ -5,12 +5,17 @@ import ch.admin.bazg.prezius.register.adapter.out.persistence.jpa.LicenceRegistr
 import ch.admin.bazg.prezius.register.adapter.out.persistence.jpa.MarkRegistrationJpaRepository;
 import ch.admin.bazg.prezius.register.application.ports.out.SendRegistrationUpdatedEventPort;
 import ch.admin.bazg.prezius.register.common.ITBase;
+import ch.admin.bazg.prezius.register.config.FeatureFlags;
 import ch.admin.bazg.prezius.register.domain.persisted.registration.DocumentId;
 import ch.admin.bazg.prezius.register.domain.persisted.registration.RegistrationGenerator;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.togglz.core.context.FeatureContext;
 
 import java.util.List;
 
@@ -31,29 +36,26 @@ class RepublishRegistrationUpdatedEventsHandlerIT extends ITBase {
     private MarkRegistrationJpaRepository markRegistrationJpaRepository;
 
     @Test
-    void regenerate_whenNoFilterSpecified_thenAllIdsRegenerated() {
-        // arrange
+    void givenNoFilter_whenProcess_thenDocumentIdsUnchanged() {
         final var licenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
         final var markRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
 
-        // act
         handlerUnderTest.process(null);
 
-        // assert
         assertThat(licenceRegistrationJpaRepository.findById(licenceRegistration.getId()))
                 .get()
                 .satisfies(updatedLicenceRegistration ->
-                        assertAllDocumentIdsNotEqual(updatedLicenceRegistration.getPdfDocumentId(), licenceRegistration.getPdfDocumentId())
+                        assertAllDocumentIdsEqual(updatedLicenceRegistration.getPdfDocumentId(), licenceRegistration.getPdfDocumentId())
                 );
         assertThat(markRegistrationJpaRepository.findById(markRegistration.getId()))
                 .get()
                 .satisfies(updatedMarkRegistration ->
-                        assertAllDocumentIdsNotEqual(updatedMarkRegistration.getPdfDocumentId(), markRegistration.getPdfDocumentId())
+                        assertAllDocumentIdsEqual(updatedMarkRegistration.getPdfDocumentId(), markRegistration.getPdfDocumentId())
                 );
     }
 
     @Test
-    void regenerate_whenNoFilterSpecified_thenUpdatedEventsSentForAllRegistrations() {
+    void givenNoFilter_whenProcess_thenUpdatedEventsSentForAllRegistrations() {
         // arrange
         final var licenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
         final var markRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
@@ -67,26 +69,23 @@ class RepublishRegistrationUpdatedEventsHandlerIT extends ITBase {
     }
 
     @Test
-    void regenerate_whenFilterSpecified_thenSelectedIdsRegenerated() {
-        // arrange
+    void givenFilter_whenProcess_thenDocumentIdsUnchanged() {
         final var selectedLicenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
         final var selectedMarkRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
         final var skippedLicenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
         final var skippedMarkRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
 
-        // act
         handlerUnderTest.process(List.of(selectedMarkRegistration.getId(), selectedLicenceRegistration.getId()));
 
-        // assert
         assertThat(licenceRegistrationJpaRepository.findById(selectedLicenceRegistration.getId()))
                 .get()
                 .satisfies(updatedLicenceRegistration ->
-                        assertAllDocumentIdsNotEqual(updatedLicenceRegistration.getPdfDocumentId(), selectedLicenceRegistration.getPdfDocumentId())
+                        assertAllDocumentIdsEqual(updatedLicenceRegistration.getPdfDocumentId(), selectedLicenceRegistration.getPdfDocumentId())
                 );
         assertThat(markRegistrationJpaRepository.findById(selectedMarkRegistration.getId()))
                 .get()
                 .satisfies(updatedMarkRegistration ->
-                        assertAllDocumentIdsNotEqual(updatedMarkRegistration.getPdfDocumentId(), selectedMarkRegistration.getPdfDocumentId())
+                        assertAllDocumentIdsEqual(updatedMarkRegistration.getPdfDocumentId(), selectedMarkRegistration.getPdfDocumentId())
                 );
         assertThat(licenceRegistrationJpaRepository.findById(skippedLicenceRegistration.getId()))
                 .get()
@@ -101,7 +100,7 @@ class RepublishRegistrationUpdatedEventsHandlerIT extends ITBase {
     }
 
     @Test
-    void regenerate_whenFilterSpecified_thenUpdatedEventsSentForSelectedRegistrations() {
+    void givenFilter_whenProcess_thenUpdatedEventsSentForSelectedRegistrations() {
         // arrange
         final var selectedLicenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
         final var selectedMarkRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
@@ -115,6 +114,81 @@ class RepublishRegistrationUpdatedEventsHandlerIT extends ITBase {
         verify(sendRegistrationUpdatedEventPort).sendRegistrationUpdatedEvent(argThat(argument -> argument.getId().equals(selectedLicenceRegistration.getId())));
         verify(sendRegistrationUpdatedEventPort).sendRegistrationUpdatedEvent(argThat(argument -> argument.getId().equals(selectedMarkRegistration.getId())));
         verifyNoMoreInteractions(sendRegistrationUpdatedEventPort);
+    }
+
+    @Nested
+    class WhenFeatureFlagDFEA3318BegleitdokumenteDisabled {
+
+        @BeforeEach
+        void disableFeatureFlag() {
+            FeatureContext.getFeatureManager().disable(FeatureFlags.DFEA_3318_BEGLEITDOKUMENTE);
+        }
+
+        @AfterEach
+        void enableFeatureFlag() {
+            FeatureContext.getFeatureManager().enable(FeatureFlags.DFEA_3318_BEGLEITDOKUMENTE);
+        }
+
+        @Test
+        void givenDFEA3318BegleitdokumenteDisabled_whenProcessWithoutFilter_thenAllDocumentIdsRegenerated() {
+            final var licenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
+            final var markRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
+
+            handlerUnderTest.process(null);
+
+            assertThat(licenceRegistrationJpaRepository.findById(licenceRegistration.getId()))
+                    .get()
+                    .satisfies(updatedLicenceRegistration ->
+                            assertAllDocumentIdsNotEqual(updatedLicenceRegistration.getPdfDocumentId(), licenceRegistration.getPdfDocumentId())
+                    );
+            assertThat(markRegistrationJpaRepository.findById(markRegistration.getId()))
+                    .get()
+                    .satisfies(updatedMarkRegistration ->
+                            assertAllDocumentIdsNotEqual(updatedMarkRegistration.getPdfDocumentId(), markRegistration.getPdfDocumentId())
+                    );
+        }
+
+        @Test
+        void givenDFEA3318BegleitdokumenteDisabled_whenProcessWithoutFilter_thenUpdatedEventsSentForAllRegistrations() {
+            final var licenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
+            final var markRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
+
+            handlerUnderTest.process(null);
+
+            verify(sendRegistrationUpdatedEventPort).sendRegistrationUpdatedEvent(argThat(argument -> argument.getId().equals(licenceRegistration.getId())));
+            verify(sendRegistrationUpdatedEventPort).sendRegistrationUpdatedEvent(argThat(argument -> argument.getId().equals(markRegistration.getId())));
+        }
+
+        @Test
+        void givenDFEA3318BegleitdokumenteDisabled_whenProcessWithFilter_thenSelectedDocumentIdsRegeneratedAndOthersUnchanged() {
+            final var selectedLicenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
+            final var selectedMarkRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
+            final var skippedLicenceRegistration = storageHelper.store(RegistrationGenerator.generateAsLicence());
+            final var skippedMarkRegistration = storageHelper.store(RegistrationGenerator.generateAsMark());
+
+            handlerUnderTest.process(List.of(selectedMarkRegistration.getId(), selectedLicenceRegistration.getId()));
+
+            assertThat(licenceRegistrationJpaRepository.findById(selectedLicenceRegistration.getId()))
+                    .get()
+                    .satisfies(updatedLicenceRegistration ->
+                            assertAllDocumentIdsNotEqual(updatedLicenceRegistration.getPdfDocumentId(), selectedLicenceRegistration.getPdfDocumentId())
+                    );
+            assertThat(markRegistrationJpaRepository.findById(selectedMarkRegistration.getId()))
+                    .get()
+                    .satisfies(updatedMarkRegistration ->
+                            assertAllDocumentIdsNotEqual(updatedMarkRegistration.getPdfDocumentId(), selectedMarkRegistration.getPdfDocumentId())
+                    );
+            assertThat(licenceRegistrationJpaRepository.findById(skippedLicenceRegistration.getId()))
+                    .get()
+                    .satisfies(licenceRegistration ->
+                            assertAllDocumentIdsEqual(licenceRegistration.getPdfDocumentId(), skippedLicenceRegistration.getPdfDocumentId())
+                    );
+            assertThat(markRegistrationJpaRepository.findById(skippedMarkRegistration.getId()))
+                    .get()
+                    .satisfies(markRegistration ->
+                            assertAllDocumentIdsEqual(markRegistration.getPdfDocumentId(), skippedMarkRegistration.getPdfDocumentId())
+                    );
+        }
     }
 
     private static void assertAllDocumentIdsEqual(final DocumentId documentId1, final DocumentId documentId2) {

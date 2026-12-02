@@ -36,7 +36,7 @@ class GetBusinessPartnerServiceIT extends ITBase {
 
     @Test
     void whenRegistrationExistsWithOnboardedBusinessPartnerId_thenReturnOnboardedBusinessPartner() {
-        final var existingBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.name("Other")));
+        final var existingBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.companyName("Other")));
         final var registration = RegistrationGenerator.generateAsLicence(b -> b.businessPartner(existingBusinessPartner).legacyOwner(null));
 
         final var result = serviceUnderTest.getByRegistration(registration);
@@ -48,7 +48,7 @@ class GetBusinessPartnerServiceIT extends ITBase {
     @Test
     void whenRegistrationExistsWithBothLegacyOwnerIdAndOnboardedBusinessPartnerId_thenReturnOnboardedBusinessPartner() {
         final var existingLegacyOwner = storageHelper.store(LegacyOwnerGenerator.generate());
-        final var existingBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.name("Other")));
+        final var existingBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.companyName("Other")));
         final var registration = RegistrationGenerator.generateAsLicence(b -> b.businessPartner(existingBusinessPartner).legacyOwner(existingLegacyOwner));
 
         final var result = serviceUnderTest.getByRegistration(registration);

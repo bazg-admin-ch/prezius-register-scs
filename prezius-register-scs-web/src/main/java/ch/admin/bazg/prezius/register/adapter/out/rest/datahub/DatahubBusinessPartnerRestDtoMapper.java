@@ -16,7 +16,7 @@ abstract class DatahubBusinessPartnerRestDtoMapper {
     private static final String BP_COMPANY_TYPE = "2";
     private static final String UID_COMPANY_ID_TYPE = "ZXG004";
 
-    @Mapping(source = "dto", target = "name", qualifiedByName = "toBusinessPartnerName")
+    @Mapping(target = "name", ignore = true)
     @Mapping(source = "dto.id", target = "id")
     @Mapping(source = "dto.address.street", target = "addressStreet")
     @Mapping(source = "dto.address.number", target = "addressNumber")
@@ -33,17 +33,6 @@ abstract class DatahubBusinessPartnerRestDtoMapper {
     @Mapping(source = "dto.company", target = "uid", qualifiedByName = "toUid")
     @Mapping(source = "dto.company", target = "uidValidUntil", qualifiedByName = "toUidValidUntil")
     abstract OnboardedBusinessPartner toModel(final Input input);
-
-    @Named("toBusinessPartnerName")
-    protected String toBusinessPartnerName(final DatahubBusinessPartnerRestDto dto) {
-        if (dto.businessPartnerType().equals(BP_PERSON_TYPE)) {
-            return toName(dto.person());
-        } else if (dto.businessPartnerType().equals(BP_COMPANY_TYPE)) {
-            return toName(dto.company());
-        } else {
-            return "";
-        }
-    }
 
     @Named("toCompanyName")
     protected String toCompanyName(final DatahubBusinessPartnerRestDto dto) {
@@ -71,18 +60,6 @@ abstract class DatahubBusinessPartnerRestDtoMapper {
 
     private Optional<PersonRestDto> personOf(final DatahubBusinessPartnerRestDto dto) {
         return BP_PERSON_TYPE.equals(dto.businessPartnerType()) ? Optional.ofNullable(dto.person()) : Optional.empty();
-    }
-
-    protected String toName(final CompanyRestDto companyDto) {
-        return Optional.ofNullable(companyDto)
-                       .map(CompanyRestDto::name)
-                       .orElse("");
-    }
-
-    protected String toName(final PersonRestDto personDto) {
-        return Optional.ofNullable(personDto)
-                       .map(dto -> "%s %s".formatted(personDto.firstName(), personDto.lastName()))
-                       .orElse("");
     }
 
     @Named("toUid")

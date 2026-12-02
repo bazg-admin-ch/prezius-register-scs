@@ -15,13 +15,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -29,8 +31,11 @@ import static org.mockito.Mockito.when;
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 class SynchronizeBusinessPartnersHandlerIT extends ITBase {
 
-    private static final String NEW_ID = "newId";
-    private static final String NEW_NAME = "newName";
+    private static final String OLD_NAME = "Retained legacy name";
+    private static final String NEW_COMPANY_NAME = "New Company SA";
+    private static final String NEW_FIRST_NAME = "Jean Pierre";
+    private static final String NEW_LAST_NAME = "Du Pont";
+    private static final String NEW_PERSON_NAME = "Jean Pierre Du Pont";
     private static final String NON_EXISTENT_ID = "nonExistentId";
     private static final String NEW_STREET = "newStreet";
     private static final String NEW_STREET_NUMBER = "newStreetNumber";
@@ -44,6 +49,7 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
     private static final LocalDate NEW_UID_VALID_UNTIL = LocalDate.of(2026, 6, 30);
 
     private final SynchronizeBusinessPartnersHandler handlerUnderTest;
+    private final JdbcTemplate jdbcTemplate;
 
     @MockitoBean
     private final GetBusinessPartnersRemotePort getBusinessPartnersRemotePort;
@@ -62,8 +68,9 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
     }
 
     @Test
-    void synchronizeOne_whenBusinessPartnerExists_thenUpdateData() {
-        final OnboardedBusinessPartner businessPartnerBefore = storeBusinessPartner();
+    void givenExistingPartner_whenSynchronizingOne_thenUpdateDataWithoutWritingLegacyName() {
+        final OnboardedBusinessPartner businessPartnerBefore = this.storageHelper.store(OnboardedBusinessPartnerGenerator.generate());
+        jdbcTemplate.update("UPDATE business_partner SET name = ? WHERE id = ?", OLD_NAME, businessPartnerBefore.getId());
         createDatahubBusinessPartner(businessPartnerBefore.getId());
 
         handlerUnderTest.synchronizeOne(businessPartnerBefore.getId());
@@ -71,7 +78,10 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
         final Optional<OnboardedBusinessPartner> businessPartnerAfter = this.onboardedBusinessPartnerJpaRepository.findById(businessPartnerBefore.getId());
         assertThat(businessPartnerAfter).isPresent();
         assertThat(businessPartnerAfter.get().getId()).isEqualTo(businessPartnerBefore.getId());
-        assertThat(businessPartnerAfter.get().getName()).isEqualTo(NEW_NAME);
+        assertThat(businessPartnerAfter.get().getName()).isEqualTo(NEW_PERSON_NAME);
+        assertThat(businessPartnerAfter.get().getPersonFirstName()).isEqualTo(NEW_FIRST_NAME);
+        assertThat(businessPartnerAfter.get().getPersonLastName()).isEqualTo(NEW_LAST_NAME);
+        assertThat(readLegacyName(businessPartnerBefore.getId())).isEqualTo(OLD_NAME);
         assertThat(businessPartnerAfter.get().getAddressStreet()).isEqualTo(NEW_STREET);
         assertThat(businessPartnerAfter.get().getAddressNumber()).isEqualTo(NEW_STREET_NUMBER);
         assertThat(businessPartnerAfter.get().getAddressZipCode()).isEqualTo(NEW_ZIP);
@@ -85,15 +95,17 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
     }
 
     @Test
-    void synchronizeOne_whenBusinessPartnerNotExists_thenCreateData() {
-        createDatahubBusinessPartner(NEW_ID);
+    void givenNewPartner_whenSynchronizingOne_thenCreateDataWithoutWritingLegacyName() {
+        final String newId = UUID.randomUUID().toString();
+        createDatahubBusinessPartner(newId);
 
-        handlerUnderTest.synchronizeOne(NEW_ID);
+        handlerUnderTest.synchronizeOne(newId);
 
-        final Optional<OnboardedBusinessPartner> businessPartnerAfter = this.onboardedBusinessPartnerJpaRepository.findById(NEW_ID);
+        final Optional<OnboardedBusinessPartner> businessPartnerAfter = this.onboardedBusinessPartnerJpaRepository.findById(newId);
         assertThat(businessPartnerAfter).isPresent();
-        assertThat(businessPartnerAfter.get().getId()).isEqualTo(NEW_ID);
-        assertThat(businessPartnerAfter.get().getName()).isEqualTo(NEW_NAME);
+        assertThat(businessPartnerAfter.get().getId()).isEqualTo(newId);
+        assertThat(businessPartnerAfter.get().getName()).isEqualTo(NEW_PERSON_NAME);
+        assertThat(readLegacyName(newId)).isNull();
         assertThat(businessPartnerAfter.get().getAddressStreet()).isEqualTo(NEW_STREET);
         assertThat(businessPartnerAfter.get().getAddressNumber()).isEqualTo(NEW_STREET_NUMBER);
         assertThat(businessPartnerAfter.get().getAddressZipCode()).isEqualTo(NEW_ZIP);
@@ -107,36 +119,46 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
     }
 
     @Test
-    void synchronizeAll_whenBusinessPartnerExists_thenUpdateData() {
-        final OnboardedBusinessPartner businessPartnerBefore = storeBusinessPartner();
-        createDatahubBusinessPartner(businessPartnerBefore.getId());
+    void givenExistingCompanyAndPersonWithOnlyLegacyNames_whenSynchronizingAll_thenPopulateStructuredFields() {
+        final String personId = UUID.randomUUID().toString();
+        final String companyId = UUID.randomUUID().toString();
+        jdbcTemplate.update("INSERT INTO business_partner (id, name) VALUES (?, ?)", personId, OLD_NAME);
+        jdbcTemplate.update("INSERT INTO business_partner (id, name) VALUES (?, ?)", companyId, OLD_NAME);
+        final var datahubCompany = OnboardedBusinessPartner.builder()
+                .id(companyId).companyName(NEW_COMPANY_NAME).legalForm("BH").build();
+        when(getBusinessPartnersRemotePort.getAll()).thenReturn(List.of(datahubPerson(personId), datahubCompany));
 
         handlerUnderTest.synchronizeAll();
 
-        final Optional<OnboardedBusinessPartner> businessPartnerAfter = this.onboardedBusinessPartnerJpaRepository.findById(businessPartnerBefore.getId());
-        assertThat(businessPartnerAfter).isPresent();
-        assertThat(businessPartnerAfter.get().getId()).isEqualTo(businessPartnerBefore.getId());
-        assertThat(businessPartnerAfter.get().getName()).isEqualTo(NEW_NAME);
-        assertThat(businessPartnerAfter.get().getAddressStreet()).isEqualTo(NEW_STREET);
-        assertThat(businessPartnerAfter.get().getAddressNumber()).isEqualTo(NEW_STREET_NUMBER);
-        assertThat(businessPartnerAfter.get().getAddressZipCode()).isEqualTo(NEW_ZIP);
-        assertThat(businessPartnerAfter.get().getAddressCity()).isEqualTo(NEW_CITY);
-        assertThat(businessPartnerAfter.get().getAddressCountry()).isEqualTo(NEW_COUNTRY);
-        assertThat(businessPartnerAfter.get().getPhoneNumber()).isEqualTo(NEW_PHONE_NUMBER);
-        assertThat(businessPartnerAfter.get().getEmail()).isEqualTo(NEW_EMAIL);
-        assertThat(businessPartnerAfter.get().getCorrespondenceLanguage()).isEqualTo(NEW_CORRESPONDENCE_LANGUAGE);
+        final var person = onboardedBusinessPartnerJpaRepository.findById(personId).orElseThrow();
+        assertThat(person.getName()).isEqualTo(NEW_PERSON_NAME);
+        assertThat(person.getPersonFirstName()).isEqualTo(NEW_FIRST_NAME);
+        assertThat(person.getPersonLastName()).isEqualTo(NEW_LAST_NAME);
+        assertThat(person.getCompanyName()).isNull();
+        assertThat(person.getLegalForm()).isNull();
+        assertThat(readLegacyName(personId)).isEqualTo(OLD_NAME);
+
+        final var company = onboardedBusinessPartnerJpaRepository.findById(companyId).orElseThrow();
+        assertThat(company.getName()).isEqualTo(NEW_COMPANY_NAME);
+        assertThat(company.getCompanyName()).isEqualTo(NEW_COMPANY_NAME);
+        assertThat(company.getLegalForm()).isEqualTo("BH");
+        assertThat(company.getPersonFirstName()).isNull();
+        assertThat(company.getPersonLastName()).isNull();
+        assertThat(readLegacyName(companyId)).isEqualTo(OLD_NAME);
     }
 
     @Test
     void synchronizeAll_whenBusinessPartnerNotExists_thenCreateData() {
-        createDatahubBusinessPartner(NEW_ID);
+        final String newId = UUID.randomUUID().toString();
+        createDatahubBusinessPartner(newId);
 
         handlerUnderTest.synchronizeAll();
 
-        final Optional<OnboardedBusinessPartner> businessPartner = this.onboardedBusinessPartnerJpaRepository.findById(NEW_ID);
+        final Optional<OnboardedBusinessPartner> businessPartner = this.onboardedBusinessPartnerJpaRepository.findById(newId);
         assertThat(businessPartner).isPresent();
-        assertThat(businessPartner.get().getId()).isEqualTo(NEW_ID);
-        assertThat(businessPartner.get().getName()).isEqualTo(NEW_NAME);
+        assertThat(businessPartner.get().getId()).isEqualTo(newId);
+        assertThat(businessPartner.get().getName()).isEqualTo(NEW_PERSON_NAME);
+        assertThat(readLegacyName(newId)).isNull();
     }
 
     @Test
@@ -165,8 +187,8 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
         final OnboardedBusinessPartner after = this.onboardedBusinessPartnerJpaRepository.findById(companyBefore.getId()).orElseThrow();
         assertThat(after.getCompanyName()).isNull();
         assertThat(after.getLegalForm()).isNull();
-        assertThat(after.getPersonFirstName()).isEqualTo("newFirst");
-        assertThat(after.getPersonLastName()).isEqualTo("newLast");
+        assertThat(after.getPersonFirstName()).isEqualTo(NEW_FIRST_NAME);
+        assertThat(after.getPersonLastName()).isEqualTo(NEW_LAST_NAME);
     }
 
     @Test
@@ -174,14 +196,14 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
         final OnboardedBusinessPartner personBefore = this.storageHelper.store(
                 OnboardedBusinessPartnerGenerator.generate(b -> b.companyName(null).legalForm(null)
                                                                  .personFirstName("Jean").personLastName("Dupont")));
-        final var company = personBefore.toBuilder().name(NEW_NAME).companyName(NEW_NAME).legalForm("BH")
+        final var company = personBefore.toBuilder().companyName(NEW_COMPANY_NAME).legalForm("BH")
                                         .personFirstName(null).personLastName(null).build();
         when(this.getBusinessPartnersRemotePort.getById(personBefore.getId())).thenReturn(Optional.of(company));
 
         handlerUnderTest.synchronizeOne(personBefore.getId());
 
         final OnboardedBusinessPartner after = this.onboardedBusinessPartnerJpaRepository.findById(personBefore.getId()).orElseThrow();
-        assertThat(after.getCompanyName()).isEqualTo(NEW_NAME);
+        assertThat(after.getCompanyName()).isEqualTo(NEW_COMPANY_NAME);
         assertThat(after.getLegalForm()).isEqualTo("BH");
         assertThat(after.getPersonFirstName()).isNull();
         assertThat(after.getPersonLastName()).isNull();
@@ -206,16 +228,18 @@ class SynchronizeBusinessPartnersHandlerIT extends ITBase {
         }
     }
 
-    private OnboardedBusinessPartner storeBusinessPartner() {
-        return this.storageHelper.store(OnboardedBusinessPartnerGenerator.generate());
+    private String readLegacyName(final String id) {
+        return jdbcTemplate.queryForObject("SELECT name FROM business_partner WHERE id = ?", String.class, id);
     }
 
     private void createDatahubBusinessPartner(final String id) {
-        final var businessPartner = new OnboardedBusinessPartner(id, NEW_NAME, NEW_STREET, NEW_STREET_NUMBER, NEW_ZIP,
-                                                                 NEW_CITY, NEW_COUNTRY, NEW_PHONE_NUMBER, NEW_EMAIL, NEW_CORRESPONDENCE_LANGUAGE,
-                                                                 NEW_UID, NEW_UID_VALID_UNTIL,
-                                                                 null, "newFirst", "newLast", null);
+        final var businessPartner = datahubPerson(id);
         when(this.getBusinessPartnersRemotePort.getById(id)).thenReturn(Optional.of(businessPartner));
         when(this.getBusinessPartnersRemotePort.getAll()).thenReturn(List.of(businessPartner));
+    }
+
+    private OnboardedBusinessPartner datahubPerson(final String id) {
+        return OnboardedBusinessPartner.createNew(id, NEW_STREET, NEW_STREET_NUMBER, NEW_ZIP, NEW_CITY, NEW_COUNTRY, NEW_PHONE_NUMBER,
+                NEW_EMAIL, NEW_CORRESPONDENCE_LANGUAGE, NEW_UID, NEW_UID_VALID_UNTIL, null, NEW_FIRST_NAME, NEW_LAST_NAME, null);
     }
 }

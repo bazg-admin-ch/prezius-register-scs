@@ -3,10 +3,11 @@ package ch.admin.bazg.prezius.register.domain.persisted.businesspartner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.stream.Stream;
 import java.time.LocalDate;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,7 +16,6 @@ class OnboardedBusinessPartnerTest {
     @Test
     void createNew_whenCalled_thenObjectIsCreated() {
         final var id = "1234";
-        final var name = "Rolex";
         final var addressStreet = "Rue de la Rochette";
         final var addressStreetNumber = "5b";
         final var addressZipCode = "1234";
@@ -29,7 +29,7 @@ class OnboardedBusinessPartnerTest {
 
         final var created = OnboardedBusinessPartner.createNew(
                 id,
-                name, addressStreet, addressStreetNumber,
+                addressStreet, addressStreetNumber,
                 addressZipCode, addressCity,
                 addressCountry, phoneNumber,
                 email, correspondenceLanguage,
@@ -37,7 +37,6 @@ class OnboardedBusinessPartnerTest {
                 "Rolex SA", "Jean", "Dupont", "AA");
 
         assertThat(created.getId()).isEqualTo( id);
-        assertThat(created.getName()).isEqualTo(name);
         assertThat(created.getAddressStreet()).isEqualTo(addressStreet);
         assertThat(created.getAddressNumber()).isEqualTo(addressStreetNumber);
         assertThat(created.getAddressZipCode()).isEqualTo(addressZipCode);
@@ -52,6 +51,22 @@ class OnboardedBusinessPartnerTest {
         assertThat(created.getPersonFirstName()).isEqualTo("Jean");
         assertThat(created.getPersonLastName()).isEqualTo("Dupont");
         assertThat(created.getLegalForm()).isEqualTo("AA");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Rolex SA, Jean, Dupont, Rolex SA",
+            ", 'Jean Pierre', Du Pont, Jean Pierre Du Pont",
+            "'  ', Jean, Dupont, Jean Dupont",
+            ", Jean, , ''",
+            ", , , ''"
+    })
+    void givenStructuredNames_whenReadingName_thenDeriveDisplayName(final String companyName, final String firstName, final String lastName,
+                                                                    final String expectedName) {
+        final var partner = OnboardedBusinessPartner.builder()
+                .companyName(companyName).personFirstName(firstName).personLastName(lastName).build();
+
+        assertThat(partner.getName()).isEqualTo(expectedName);
     }
 
     @ParameterizedTest(name = "When id = {0}, then return {1}")

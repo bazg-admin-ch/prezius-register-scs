@@ -6,6 +6,7 @@ import ch.admin.bazg.prezius.register.TestFileUtils;
 import ch.admin.bazg.prezius.register.application.ports.in.query.GetMarkRegistrationQuery;
 import ch.admin.bazg.prezius.register.common.ITBase;
 import ch.admin.bazg.prezius.register.domain.exception.RegistrationNotFoundException;
+import ch.admin.bazg.prezius.register.domain.persisted.businesspartner.OnboardedBusinessPartner;
 import ch.admin.bazg.prezius.register.domain.persisted.businesspartner.OnboardedBusinessPartnerGenerator;
 import ch.admin.bazg.prezius.register.domain.persisted.markattributes.MarkDescriptorGenerator;
 import ch.admin.bazg.prezius.register.domain.persisted.markattributes.MarkFrameGenerator;
@@ -17,6 +18,8 @@ import ch.admin.bazg.prezius.register.domain.valueobjects.RegistrationStatus;
 import ch.admin.bit.jeap.security.test.resource.JeapAuthenticationTestTokenBuilder;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.util.Pair;
@@ -48,15 +51,21 @@ class RegistrationUiRestControllerMarkIT extends ITBase {
     @MockitoBean
     private GetMarkRegistrationQuery query;
 
-    @Test
-    void getMarkRegistration_whenOwnerRequestsLastIndividualMark_thenReturnExactSharedResponse() throws Exception {
-        when(query.get(MARK_ID)).thenReturn(markDetail());
+    @ParameterizedTest
+    @CsvSource({"Rolex, , , Rolex", ", Jean Pierre, Du Pont, Jean Pierre Du Pont"})
+    void givenCompanyOrPersonOwner_whenReadingLastIndividualMark_thenReturnExactSharedResponse(
+            final String companyName, final String firstName, final String lastName, final String expectedName) throws Exception {
+        final var partner = OnboardedBusinessPartnerGenerator.generate(
+                b -> b.companyName(companyName).personFirstName(firstName).personLastName(lastName));
+        when(query.get(MARK_ID)).thenReturn(markDetail(partner));
         final var owner = JeapAuthenticationTestTokenBuilder.create()
                 .withBusinessPartnerRoles("1234567890", "prezius_@registration_#read").build();
+        final String expectedResponse = TestFileUtils.readResponseBody("get-mark-registration-actions.json")
+                .replace("\"Rolex\"", "\"" + expectedName + "\"");
 
         controllerUnderTest.perform(get("/ui-api/mark-registrations/" + MARK_ID).with(authentication(owner)))
                 .andExpect(status().isOk())
-                .andExpect(content().json(TestFileUtils.readResponseBody("get-mark-registration-actions.json"), JsonCompareMode.STRICT));
+                .andExpect(content().json(expectedResponse, JsonCompareMode.STRICT));
 
         verify(query).get(MARK_ID);
     }
@@ -77,8 +86,7 @@ class RegistrationUiRestControllerMarkIT extends ITBase {
         verifyNoInteractions(query);
     }
 
-    private GetMarkRegistrationQuery.Output markDetail() throws IllegalAccessException {
-        final var partner = OnboardedBusinessPartnerGenerator.generate();
+    private GetMarkRegistrationQuery.Output markDetail(final OnboardedBusinessPartner partner) throws IllegalAccessException {
         final var licence = RegistrationGenerator.generateAsLicence(b -> b.businessPartner(partner).shabSequenceNumber(1)
                 .licenceType(LicenceType.INDIVIDUAL_MELTERS_LICENCE).registeredOn(REGISTERED_ON));
         final var mark = RegistrationGenerator.generateAsMark(b -> b.businessPartner(partner).shabSequenceNumber(1)

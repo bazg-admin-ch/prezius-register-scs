@@ -25,7 +25,7 @@ class GetLicenceRegistrationHandlerIT extends ITBase {
 
     @Test
     void whenLicenceRegistrationExists_thenReturnIt() {
-        final var businessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate());
+        final var businessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.companyName("Melterri Watches SA")));
         final var existingLegacyOwner = storageHelper.store(LegacyOwnerGenerator.generate(b -> b
                 .name("Rolex")
                 .addressStreet1("street")
@@ -59,7 +59,7 @@ class GetLicenceRegistrationHandlerIT extends ITBase {
         assertThat(result.changeLogs()).isNotEmpty();
         assertThat(result.changeLogs().getFirst().getId()).usingRecursiveComparison().isEqualTo(changeLog.getId());
         assertThat(result.markRegistrations().getFirst().markRegistration().getId()).isEqualTo(markRegistration.getId());
-        assertThat(result.markRegistrations().getFirst().businessPartnerName()).isEqualTo(businessPartner.getName());
+        assertThat(result.markRegistrations().getFirst().businessPartnerName()).isEqualTo("Melterri Watches SA");
         assertThat(result.markRegistrations().getFirst().imageUrl()).isEqualTo(URI.create("http://localhost:4290/public-api/mark-images/RESPONSIBILITY_MARK/24897"));
     }
 

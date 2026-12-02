@@ -136,7 +136,7 @@ class RegisterPactProviderTest {
     @SuppressWarnings("unused")
     void saveRegistration() throws IllegalAccessException {
         final var businessPartnerId = "4654544100";
-        final var onboardedBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.id(businessPartnerId).name("Test BP")));
+        final var onboardedBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.id(businessPartnerId).companyName("Test BP")));
         final MarkRegistration markRegistration = RegistrationGenerator.generateAsMark(
                 b -> b
                         .shabSequenceNumber(123)
@@ -149,7 +149,7 @@ class RegisterPactProviderTest {
     @SuppressWarnings("unused")
     void saveBusinessPartnerAndMarkRegistration() throws IllegalAccessException {
         final var businessPartnerId = "46545444";
-        final var onboardedBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.id(businessPartnerId).name("Test BP")));
+        final var onboardedBusinessPartner = storageHelper.store(OnboardedBusinessPartnerGenerator.generate(b -> b.id(businessPartnerId).companyName("Test BP")));
         final MarkRegistration markRegistration = RegistrationGenerator.generateAsMark(
                 b -> b
                         .shabSequenceNumber(368)

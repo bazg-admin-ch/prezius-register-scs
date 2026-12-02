@@ -3,6 +3,7 @@ package ch.admin.bazg.prezius.register.domain.persisted.businesspartner;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,6 +25,7 @@ public class OnboardedBusinessPartner implements BusinessPartner {
 
     @Id
     private String id;
+    @Transient
     private String name;
     private String addressStreet;
     private String addressNumber;
@@ -42,7 +44,7 @@ public class OnboardedBusinessPartner implements BusinessPartner {
 
     public static OnboardedBusinessPartner createNew(
             final String id,
-            final String name, final String addressStreet, final String addressNumber,
+            final String addressStreet, final String addressNumber,
             final String addressZipCode, final String addressCity,
             final String addressCountry, final String phoneNumber,
             final String email, final String correspondenceLanguage,
@@ -51,7 +53,7 @@ public class OnboardedBusinessPartner implements BusinessPartner {
             final String personLastName, final String legalForm) {
         return new OnboardedBusinessPartner(
                 id,
-                name, addressStreet, addressNumber,
+                null, addressStreet, addressNumber,
                 addressZipCode, addressCity,
                 addressCountry, phoneNumber,
                 email, correspondenceLanguage,
@@ -69,6 +71,16 @@ public class OnboardedBusinessPartner implements BusinessPartner {
     @Override
     public String getMatchedBusinessPartnerId() {
         return getTechnicalId();
+    }
+
+    @Override
+    public String getName() {
+        if (StringUtils.hasText(companyName)) {
+            return companyName;
+        }
+        return StringUtils.hasText(personFirstName) && StringUtils.hasText(personLastName)
+                ? personFirstName + " " + personLastName
+                : "";
     }
 
     @Override

@@ -20,7 +20,10 @@ import ch.admin.bazg.prezius.register.domain.persisted.registration.Registration
 import ch.admin.bazg.prezius.register.domain.valueobjects.RegistrationStatus;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,9 +38,7 @@ class RegistrationJpaAdapterIT extends ITBase {
     private static final String BUSINESS_PARTNER_ID1 = "10000012345";
     private static final String BUSINESS_PARTNER_ID2 = "10000067890";
     private static final String BUSINESS_PARTNER_ID3 = "10000055555";
-    private static final String BUSINESS_PARTNER_NAME1 = "Marcelo Melterri";
-    private static final String BUSINESS_PARTNER_NAME2 = "Mark Melters";
-    private static final String BUSINESS_PARTNER_NAME3 = "Michael Scott";
+    private static final String COMPANY_NAME = "Melterri Watches SA";
     private static final long LEGACY_OWNER_SEQUENCE_NUMBER1 = 12395L;
     private static final long LEGACY_OWNER_SEQUENCE_NUMBER2 = 12396L;
     private static final long LEGACY_OWNER_SEQUENCE_NUMBER3 = 12397L;
@@ -48,6 +49,7 @@ class RegistrationJpaAdapterIT extends ITBase {
 
     private final RegistrationJpaAdapter adapterUnderTest;
     private final RegistrationJpaRepository registrationJpaRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     @Test
     void store_whenStoredWithExpiryNotificationFields_thenFieldsArePersisted() {
@@ -260,6 +262,52 @@ class RegistrationJpaAdapterIT extends ITBase {
         assertThat(results)
                 .map(Registration::getId)
                 .containsExactly(savedRegistrations.getFirst().getId(), savedRegistrations.get(1).getId());
+    }
+
+    @ParameterizedTest(name = "Owner search for {0}")
+    @CsvSource({"'melterri watches sa', 0", "'MARK MELTERS', 1"})
+    void givenCompanyAndPersonOwners_whenSearchingByDisplayName_thenReturnOnlyMatchingRegistration(
+            final String owner, final int expectedPosition) {
+        final var savedRegistrations = storeRegistrations();
+
+        final var results = adapterUnderTest.search(input -> input
+                .owner(owner)
+                .sortColumn("registeredOn")
+                .sortAsc(true)
+                .pageIndex(0)
+                .pageSize(20));
+
+        assertThat(results).map(Registration::getId).containsExactly(savedRegistrations.get(expectedPosition).getId());
+    }
+
+    @Test
+    void givenLegacyOwner_whenSearchingByPartialName_thenReturnOnlyMatchingRegistration() {
+        final var savedRegistrations = storeRegistrations();
+
+        final var results = adapterUnderTest.search(input -> input
+                .owner("VIERA LEG")
+                .sortColumn("registeredOn")
+                .sortAsc(true)
+                .pageIndex(0)
+                .pageSize(20));
+
+        assertThat(results).map(Registration::getId).containsExactly(savedRegistrations.get(3).getId());
+    }
+
+    @Test
+    void givenDifferentLegacyNameOnOnboardedPartner_whenSearchingByLegacyName_thenReturnNoRegistration() {
+        storeRegistrations();
+        final String legacyName = "Obsolete name on Datahub partner";
+        jdbcTemplate.update("UPDATE business_partner SET name = ? WHERE id = ?", legacyName, BUSINESS_PARTNER_ID2);
+
+        final var results = adapterUnderTest.search(input -> input
+                .owner(legacyName)
+                .sortColumn("registeredOn")
+                .sortAsc(true)
+                .pageIndex(0)
+                .pageSize(20));
+
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -705,12 +753,14 @@ class RegistrationJpaAdapterIT extends ITBase {
 
     private List<Registration> storeRegistrations() {
         storageHelper.storeAll(
-                OnboardedBusinessPartnerGenerator.generate(bp -> bp.id(BUSINESS_PARTNER_ID1).name(BUSINESS_PARTNER_NAME1)),
-                OnboardedBusinessPartnerGenerator.generate(bp -> bp.id(BUSINESS_PARTNER_ID2).name(BUSINESS_PARTNER_NAME2)),
-                OnboardedBusinessPartnerGenerator.generate(bp -> bp.id(BUSINESS_PARTNER_ID3).name(BUSINESS_PARTNER_NAME3)));
+                OnboardedBusinessPartnerGenerator.generate(bp -> bp.id(BUSINESS_PARTNER_ID1).companyName(COMPANY_NAME)),
+                OnboardedBusinessPartnerGenerator.generate(bp -> bp.id(BUSINESS_PARTNER_ID2).companyName(null).legalForm(null)
+                        .personFirstName("Mark").personLastName("Melters")),
+                OnboardedBusinessPartnerGenerator.generate(bp -> bp.id(BUSINESS_PARTNER_ID3).companyName(null).legalForm(null)
+                        .personFirstName("Michael").personLastName("Scott")));
 
         final var legacyOwners = storageHelper.storeAll(
-                LegacyOwnerGenerator.generate(lo -> lo.legacySequenceNumber(LEGACY_OWNER_SEQUENCE_NUMBER1)),
+                LegacyOwnerGenerator.generate(lo -> lo.legacySequenceNumber(LEGACY_OWNER_SEQUENCE_NUMBER1).name("Riviera Legacy")),
                 LegacyOwnerGenerator.generate(lo -> lo.legacySequenceNumber(LEGACY_OWNER_SEQUENCE_NUMBER2)),
                 LegacyOwnerGenerator.generate(lo -> lo.legacySequenceNumber(LEGACY_OWNER_SEQUENCE_NUMBER3)));
 

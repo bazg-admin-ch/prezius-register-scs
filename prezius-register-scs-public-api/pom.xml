@@ -6,7 +6,7 @@
     <parent>
         <groupId>ch.admin.bazg.prezius</groupId>
         <artifactId>prezius-register-scs</artifactId>
-        <version>0.2.0-SNAPSHOT</version>
+        <version>0.2.1-SNAPSHOT</version>
     </parent>
 
     <artifactId>prezius-register-scs-public-api</artifactId>

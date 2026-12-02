@@ -59,7 +59,7 @@ class GetRegistrationQueryResponseMapperTest {
         final BusinessPartner businessPartner = OnboardedBusinessPartnerGenerator.generate(
                 b -> b
                         .id(businessPartnerId)
-                        .name(partnerName)
+                        .companyName(partnerName)
                         .addressStreet(street)
                         .addressNumber(streetNumber)
                         .addressZipCode(zipCode)

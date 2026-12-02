@@ -6,6 +6,7 @@ import ch.admin.bazg.prezius.register.TestFileUtils;
 import ch.admin.bazg.prezius.register.application.ports.in.query.GetLicenceRegistrationQuery;
 import ch.admin.bazg.prezius.register.common.ITBase;
 import ch.admin.bazg.prezius.register.domain.exception.RegistrationNotFoundException;
+import ch.admin.bazg.prezius.register.domain.persisted.businesspartner.OnboardedBusinessPartner;
 import ch.admin.bazg.prezius.register.domain.persisted.businesspartner.OnboardedBusinessPartnerGenerator;
 import ch.admin.bazg.prezius.register.domain.persisted.registration.RegistrationChangeLogGenerator;
 import ch.admin.bazg.prezius.register.domain.persisted.registration.RegistrationGenerator;
@@ -14,6 +15,8 @@ import ch.admin.bazg.prezius.register.domain.valueobjects.RegistrationStatus;
 import ch.admin.bit.jeap.security.test.resource.JeapAuthenticationTestTokenBuilder;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -45,14 +48,20 @@ class RegistrationUiRestControllerLicenceIT extends ITBase {
     @MockitoBean
     private GetLicenceRegistrationQuery query;
 
-    @Test
-    void getLicenceRegistration_whenEmployeeRequestsIndividualLicence_thenReturnExactSharedResponse() throws Exception {
-        when(query.get(LICENCE_ID)).thenReturn(licenceDetail());
+    @ParameterizedTest
+    @CsvSource({"Rolex, , , Rolex", ", Jean Pierre, Du Pont, Jean Pierre Du Pont"})
+    void givenCompanyOrPersonOwner_whenReadingIndividualLicence_thenReturnExactSharedResponse(
+            final String companyName, final String firstName, final String lastName, final String expectedName) throws Exception {
+        final var partner = OnboardedBusinessPartnerGenerator.generate(
+                b -> b.companyName(companyName).personFirstName(firstName).personLastName(lastName));
+        when(query.get(LICENCE_ID)).thenReturn(licenceDetail(partner));
         final var employee = JeapAuthenticationTestTokenBuilder.create().withUserRoles("prezius_@marklicence-registration_#update").build();
+        final String expectedResponse = TestFileUtils.readResponseBody("get-licence-registration-actions.json")
+                .replace("\"Rolex\"", "\"" + expectedName + "\"");
 
         controllerUnderTest.perform(get("/ui-api/licence-registrations/" + LICENCE_ID).with(authentication(employee)))
                 .andExpect(status().isOk())
-                .andExpect(content().json(TestFileUtils.readResponseBody("get-licence-registration-actions.json"), JsonCompareMode.STRICT));
+                .andExpect(content().json(expectedResponse, JsonCompareMode.STRICT));
 
         verify(query).get(LICENCE_ID);
     }
@@ -73,8 +82,7 @@ class RegistrationUiRestControllerLicenceIT extends ITBase {
         verifyNoInteractions(query);
     }
 
-    private GetLicenceRegistrationQuery.Output licenceDetail() throws IllegalAccessException {
-        final var partner = OnboardedBusinessPartnerGenerator.generate();
+    private GetLicenceRegistrationQuery.Output licenceDetail(final OnboardedBusinessPartner partner) throws IllegalAccessException {
         final var licence = RegistrationGenerator.generateAsLicence(b -> b.businessPartner(partner).shabSequenceNumber(1)
                 .licenceType(LicenceType.INDIVIDUAL_MELTERS_LICENCE).registeredOn(REGISTERED_ON).expiresOn(REGISTERED_ON.plusYears(20)));
         final var mark = RegistrationGenerator.generateAsMark(b -> b.businessPartner(partner).shabSequenceNumber(1)

@@ -1,5 +1,15 @@
 # Changelog
 
+## prezius-register-scs service
+
+## [0.2.1] - 2026-11-26
+
+### Changed
+- Remove private documentation links from OpenAPI and Swagger metadata.
+- Document the public contribution policy in the public README.
+- Remove unused Frutiger and Material font assets from the frontend.
+- Remove unused local legacy Oracle datasource settings.
+
 ##  prezius-register-scs-public-api
 
 Notes:

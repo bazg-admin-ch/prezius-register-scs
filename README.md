@@ -22,6 +22,10 @@ Public API and client versions follow semantic versioning: use a patch for compa
 
 Public API publishing is configured in the repository's GitHub Actions workflows and publishing hooks. Fixed release artifacts must not be overwritten; publishing them requires the configured release credentials and is separate from a local build.
 
+## Contributions
+
+This repository is published for transparency. We do not accept contributions from the public. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution policy.
+
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).

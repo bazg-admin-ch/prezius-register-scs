@@ -59,7 +59,7 @@ class GetRegistrationForAutorisaziunPublicRestControllerIT extends ITBase {
         final BusinessPartner businessPartner = OnboardedBusinessPartnerGenerator.generate(
                 b -> b
                         .id("0123456789")
-                        .name("myCompany")
+                        .companyName("myCompany")
                         .addressZipCode("3000")
                         .addressCountry("CH"));
         final GetRegistrationQuery.Output output = new GetRegistrationQuery.Output(

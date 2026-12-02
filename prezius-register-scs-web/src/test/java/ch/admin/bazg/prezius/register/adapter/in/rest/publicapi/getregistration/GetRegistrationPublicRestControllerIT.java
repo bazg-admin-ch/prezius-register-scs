@@ -15,6 +15,8 @@ import ch.admin.bit.jeap.security.test.resource.JeapAuthenticationTestTokenBuild
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -48,8 +50,10 @@ class GetRegistrationPublicRestControllerIT extends ITBase {
     @MockitoBean
     private GetRegistrationQuery getRegistrationQuery;
 
-    @Test
-    void whenRequestIsOk_thenReturnOrderDto() throws IllegalAccessException {
+    @ParameterizedTest
+    @CsvSource({"Test Company, , , Test Company", ", Jean Pierre, Du Pont, Jean Pierre Du Pont"})
+    void givenCompanyOrPersonOwner_whenReadingRegistration_thenReturnExpectedPartnerName(
+            final String companyName, final String firstName, final String lastName, final String expectedName) throws IllegalAccessException {
         final Registration registration = RegistrationGenerator.generateAsMark(
                 b -> b
                         .shabSequenceNumber(12345L)
@@ -57,7 +61,9 @@ class GetRegistrationPublicRestControllerIT extends ITBase {
                         .markImageSourceRegistrationId(UUID.fromString("75cfd4a5-d628-4c0c-98af-c25aaf6cacd1")));
         final BusinessPartner businessPartner = OnboardedBusinessPartnerGenerator.generate(
                 b -> b
-                        .name("Test Company")
+                        .companyName(companyName)
+                        .personFirstName(firstName)
+                        .personLastName(lastName)
                         .addressStreet("Test Street")
                         .addressNumber("5c")
                         .addressZipCode("3014")
@@ -69,7 +75,8 @@ class GetRegistrationPublicRestControllerIT extends ITBase {
                 "https://example.com/image.png",
                 "https://metallo-prezioso.ch/views/mark-registrations/59c50b5a-abec-4282-a1d4-37b4b55a4020");
         final var apiUrl = API_URL.formatted(registration.getId());
-        final String expectedResponseBody = TestFileUtils.readResponseBody("get-registration-public.json");
+        final String expectedResponseBody = TestFileUtils.readResponseBody("get-registration-public.json")
+                .replace("\"Test Company\"", "\"" + expectedName + "\"");
         FieldUtils.writeField(registration, "id", UUID.fromString("1d469f8f-8063-4603-b46d-7a90dc5f673c"), true);
 
         when(getRegistrationQuery.get(any())).thenReturn(output);

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvFileSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mapstruct.factory.Mappers;
@@ -32,13 +33,14 @@ class GetRegistrationForAutorisaziunQueryResponseMapperTest {
 
     private final GetRegistrationForAutorisaziunQueryResponseMapper mapperUnderTest = Mappers.getMapper(GetRegistrationForAutorisaziunQueryResponseMapper.class);
 
-    @Test
-    void whenBusinessPartnerExists_thenMapAllFieldsCorrectly() {
+    @ParameterizedTest
+    @CsvSource({"myCompany, , , myCompany", ", Jean Pierre, Du Pont, Jean Pierre Du Pont"})
+    void givenCompanyOrPersonPartner_whenMappingRegistration_thenMapAllFieldsCorrectly(
+            final String companyName, final String firstName, final String lastName, final String expectedName) {
         // given
         final LocalDate validFrom = LocalDate.of(2025, 10, 10);
         final LocalDate expiresOn = LocalDate.of(2026, 10, 10);
         final String businessPartnerId = "0123456789";
-        final String businessPartnerName = "myCompany";
         final String zipCode = "3000";
         final String country = "CH";
         final RegistrationStatus status = RegistrationStatus.ACTIVE;
@@ -53,7 +55,9 @@ class GetRegistrationForAutorisaziunQueryResponseMapperTest {
         final BusinessPartner businessPartner = OnboardedBusinessPartnerGenerator.generate(
                 b -> b
                         .id(businessPartnerId)
-                        .name(businessPartnerName)
+                        .companyName(companyName)
+                        .personFirstName(firstName)
+                        .personLastName(lastName)
                         .addressZipCode(zipCode)
                         .addressCountry(country));
 
@@ -74,7 +78,7 @@ class GetRegistrationForAutorisaziunQueryResponseMapperTest {
         assertThat(result.getValidFrom()).isEqualTo(validFrom);
         assertThat(result.getExpiresOn()).isEqualTo(expiresOn);
         assertThat(result.getBusinessPartner().getId()).isEqualTo(businessPartnerId);
-        assertThat(result.getBusinessPartner().getName()).isEqualTo(businessPartnerName);
+        assertThat(result.getBusinessPartner().getName()).isEqualTo(expectedName);
         assertThat(result.getBusinessPartner().getPostalCode()).isEqualTo(zipCode);
         // when postalcode is 4 digits and country is empty, ISO code should default to "CH"
         assertThat(result.getBusinessPartner().getCountryIsoCode()).isEqualTo("CH");

@@ -72,11 +72,21 @@ class RegistrationSpecification {
                     legacyOwnerJoin.get(LegacyOwner_.legacySequenceNumber).as(String.class),
                     criteriaBuilder.literal("")
                                                                                     );
+            final var companyName = businessPartnerJoin.get(OnboardedBusinessPartner_.companyName);
+            final var firstName = businessPartnerJoin.get(OnboardedBusinessPartner_.personFirstName);
+            final var lastName = businessPartnerJoin.get(OnboardedBusinessPartner_.personLastName);
+            final Expression<String> displayName = criteriaBuilder.<String>selectCase()
+                    .when(criteriaBuilder.notEqual(criteriaBuilder.trim(companyName), ""), companyName)
+                    .when(criteriaBuilder.and(
+                                  criteriaBuilder.notEqual(criteriaBuilder.trim(firstName), ""),
+                                  criteriaBuilder.notEqual(criteriaBuilder.trim(lastName), "")),
+                          criteriaBuilder.concat(criteriaBuilder.concat(firstName, " "), lastName))
+                    .otherwise(criteriaBuilder.nullLiteral(String.class));
 
             return criteriaBuilder.or(
                     criteriaBuilder.like(criteriaBuilder.lower(legacyOwnerJoin.get(LegacyOwner_.name)), wildcardString(owner.toLowerCase())),
                     criteriaBuilder.like(legacySequenceAsString, wildcardString(owner)),
-                    criteriaBuilder.like(criteriaBuilder.lower(businessPartnerJoin.get(OnboardedBusinessPartner_.name)), wildcardString(owner.toLowerCase())),
+                    criteriaBuilder.like(criteriaBuilder.lower(displayName), wildcardString(owner.toLowerCase())),
                     criteriaBuilder.like(businessPartnerJoin.get(OnboardedBusinessPartner_.id), wildcardString(owner))
                                      );
         };

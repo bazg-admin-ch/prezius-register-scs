@@ -343,7 +343,7 @@ class RegistrationUiRestControllerSearchIT extends ITBase {
                                                                 .licenceType(LicenceType.MELTERS_LICENCE)
                                                                 .registeredOn(LocalDate.of(2025, 7, 3))
                                                        ),
-                OnboardedBusinessPartnerGenerator.generate(b -> b.name("Rolex")),
+                OnboardedBusinessPartnerGenerator.generate(),
                 RegistrationStatus.ACTIVE
         );
         FieldUtils.writeField(outputElement.registration(), "id", UUID.fromString("1d469f8f-8063-4603-b46d-7a90dc5f673c"), true);

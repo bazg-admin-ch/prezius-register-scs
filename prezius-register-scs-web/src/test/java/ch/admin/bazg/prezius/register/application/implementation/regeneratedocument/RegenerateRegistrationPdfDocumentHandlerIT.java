@@ -7,6 +7,7 @@ import ch.admin.bazg.prezius.register.domain.exception.RegistrationNotFoundExcep
 import ch.admin.bazg.prezius.register.domain.persisted.registration.DocumentIdGenerator;
 import ch.admin.bazg.prezius.register.domain.persisted.registration.RegistrationGenerator;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -79,6 +80,11 @@ class RegenerateRegistrationPdfDocumentHandlerIT extends ITBase {
         final var foundRegistration = registrationJpaRepository.findById(registration.getId()).orElseThrow();
         assertThat(foundRegistration.getPdfDocumentId()).usingRecursiveComparison().isEqualTo(originalPdfDocumentId);
         verify(sendRegistrationDocumentOutdatedEventPort, never()).sendRegistrationDocumentOutdatedEvent(registration);
+    }
+
+    @AfterEach
+    void enableFeatureFlag() {
+        FeatureContext.getFeatureManager().enable(FeatureFlags.DFEA_3318_BEGLEITDOKUMENTE);
     }
 
 }

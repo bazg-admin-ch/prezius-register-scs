@@ -21,7 +21,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
     private static final List<OnboardedBusinessPartner> sampleBps = List.of(
             OnboardedBusinessPartner.builder()
                                     .id("1000131412")
-                                    .name("Altersheim Mels")
                                     .companyName("Altersheim Mels")
                                     .legalForm("AA")
                                     .addressStreet("Teststrasse")
@@ -36,7 +35,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000131417")
-                                    .name("BAUMET AG")
                                     .companyName("BAUMET AG")
                                     .legalForm("AB")
                                     .addressStreet("Preziosostrasse")
@@ -51,7 +49,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000131418")
-                                    .name("MET Asset Management Holding AG")
                                     .companyName("MET Asset Management Holding AG")
                                     .legalForm("AB")
                                     .addressStreet("Preziosostrasse")
@@ -67,7 +64,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000131419")
-                                    .name("Bricona met GmbH")
                                     .companyName("Bricona met GmbH")
                                     .legalForm("BH")
                                     .addressStreet("Preziosostrasse")
@@ -83,7 +79,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000131423")
-                                    .name("Verein Schlau")
                                     .companyName("Verein Schlau")
                                     .legalForm("AA")
                                     .addressStreet("Preziosostrasse")
@@ -99,7 +94,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000131422")
-                                    .name("Benita Edel")
                                     .personFirstName("Benita")
                                     .personLastName("Edel")
                                     .addressStreet("Preziosostrasse")
@@ -115,7 +109,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000096366")
-                                    .name("Pinguin Test 1 CS")
                                     .companyName("Pinguin Test 1 CS")
                                     .legalForm("AB")
                                     .addressStreet("Preziosostrasse")
@@ -131,7 +124,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000096367")
-                                    .name("Pinguin Test 2 CS")
                                     .companyName("Pinguin Test 2 CS")
                                     .legalForm("AB")
                                     .addressStreet("Preziosostrasse")
@@ -147,7 +139,6 @@ class GetBusinessPartnerRemotePortMock implements GetBusinessPartnersRemotePort 
                                     .build(),
             OnboardedBusinessPartner.builder()
                                     .id("1000096368")
-                                    .name("Pinguin Test 3 CS")
                                     .companyName("Pinguin Test 3 CS")
                                     .legalForm("BH")
                                     .addressStreet("Preziosostrasse")

@@ -52,10 +52,6 @@ spring:
     url: jdbc:postgresql://localhost:5590/prezius-register-service-db-local
     username: prezius
     password: secret
-  legacy-oracle-datasource:
-    url: jdbc:oracle:thin:@aemk.example.com:1521/aemksrv.example.com
-    username: prezius
-    password:
   flyway:
     locations: classpath:db/migration/common, classpath:db/migration/with_postgresql, classpath:db/migration/not_prod, classpath:db/migration/dev_and_local
   security:
